@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import json
 import os
+import queue
 import re
-import selectors
 import subprocess
+import threading
 import time
 from typing import Any
 
@@ -108,10 +109,35 @@ class OrangePiWeMpBridge:
 
         by_id: dict[int, dict[str, Any]] = {}
         deadline = time.monotonic() + max(self.timeout_sec, min(180.0, 15.0 + len(calls) * 1.5))
-        sel = selectors.DefaultSelector()
+        # 用读线程代替 selectors：Windows 的 select 只支持 socket，不支持子进程管道
+        lines: queue.Queue[str | None] = queue.Queue()
+        stderr_chunks: list[str] = []
+
+        def _pump_stdout() -> None:
+            assert proc.stdout is not None
+            for raw in proc.stdout:
+                lines.put(raw)
+            lines.put(None)
+
+        def _pump_stderr() -> None:
+            assert proc.stderr is not None
+            for raw in proc.stderr:
+                stderr_chunks.append(raw)
+
+        readers = [
+            threading.Thread(target=_pump_stdout, daemon=True),
+            threading.Thread(target=_pump_stderr, daemon=True),
+        ]
+        for reader in readers:
+            reader.start()
+
+        def _stderr_text() -> str:
+            for reader in readers[1:]:
+                reader.join(timeout=1.0)
+            return "".join(stderr_chunks)
+
         try:
             assert proc.stdin is not None and proc.stdout is not None
-            sel.register(proc.stdout, selectors.EVENT_READ)
 
             def _send(obj: dict[str, Any]) -> None:
                 proc.stdin.write(json.dumps(obj, ensure_ascii=False) + "\n")
@@ -122,10 +148,11 @@ class OrangePiWeMpBridge:
                     rem = deadline - time.monotonic()
                     if rem <= 0:
                         raise subprocess.TimeoutExpired(self.command, self.timeout_sec)
-                    if not sel.select(timeout=min(rem, 1.0)):
+                    try:
+                        line = lines.get(timeout=min(rem, 1.0))
+                    except queue.Empty:
                         continue
-                    line = proc.stdout.readline()
-                    if not line:
+                    if line is None:
                         return None
                     s = line.strip()
                     if not s.startswith("{"):
@@ -154,7 +181,8 @@ class OrangePiWeMpBridge:
                 }
             )
             if _wait_id(1) is None:
-                stderr = proc.stderr.read() if proc.stderr else ""
+                proc.wait(timeout=5.0)
+                stderr = _stderr_text()
                 err_tail = (stderr or "").strip().splitlines()[-1:] or ["初始化无响应"]
                 return [], f"公众号归档库桥接初始化失败（{err_tail[0][:120]}）"
             _send({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}})
@@ -177,7 +205,7 @@ class OrangePiWeMpBridge:
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
-            stderr = proc.stderr.read() if proc.stderr else ""
+            stderr = _stderr_text()
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait()
@@ -185,8 +213,6 @@ class OrangePiWeMpBridge:
         except OSError as exc:
             proc.kill()
             return [], f"公众号归档库批量桥接通信异常：{exc}"
-        finally:
-            sel.close()
 
         if not any(k >= 2 for k in by_id):
             err_tail = (stderr or "").strip().splitlines()[-1:] or ["无响应输出"]
