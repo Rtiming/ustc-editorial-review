@@ -65,6 +65,14 @@ def baseline_rules_dir() -> Path:
     return package_root() / "baseline_rules"
 
 
+def split_command(raw: str) -> list[str]:
+    """把命令字符串切成参数列表；Windows 下保留路径中的反斜杠，并去掉整段包裹的引号。"""
+    if sys.platform == "win32":
+        parts = shlex.split(raw, posix=False)
+        return [p[1:-1] if len(p) >= 2 and p[0] == p[-1] and p[0] in "\"'" else p for p in parts]
+    return shlex.split(raw)
+
+
 def resolve_bridge_command(env_keys: tuple[str, ...], config_key: str) -> list[str] | None:
     """解析可选外部 MCP 桥接命令：环境变量优先，其次本机配置；均未配置时返回 None（通道视为未启用）。
 
@@ -74,10 +82,10 @@ def resolve_bridge_command(env_keys: tuple[str, ...], config_key: str) -> list[s
     for key in env_keys:
         raw = os.environ.get(key, "").strip()
         if raw:
-            return shlex.split(raw)
+            return split_command(raw)
     value = load_machine_config().get(config_key)
     if isinstance(value, str) and value.strip():
-        return shlex.split(value.strip())
+        return split_command(value.strip())
     if isinstance(value, list) and value and all(isinstance(x, str) and x for x in value):
         return list(value)
     return None

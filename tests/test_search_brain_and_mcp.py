@@ -349,7 +349,7 @@ def test_bridges_allowlist_unified_search_brain_staging_and_archive_export(tmp_p
     # 1. 跨源统一检索：brain_library + local_drafts + orangepi_wemp 同时命中并均衡排序
     res = engine.search("支教", limit=6)
     ch_map = {c["channel"]: c["status"] for c in res["channels"]}
-    assert ch_map["brain_library"] == "ok"
+    assert ch_map["brain_library"] == "ok", res["channels"]
     assert ch_map["orangepi_wemp"] == "ok"
     assert ch_map["local_drafts"] == "ok"
     hit_channels = {h["source_channel"] for h in res["hits"]}
@@ -659,7 +659,7 @@ def test_stdio_mcp_server_and_cli_integration(tmp_path, monkeypatch, capsys):
     assert "brain" in tools["wechat_search"]["inputSchema"]["properties"]["scope"]["enum"]
 
     search_payload = json.loads(responses[2]["result"]["content"][0]["text"])
-    assert search_payload["total_hits"] >= 2
+    assert search_payload["total_hits"] >= 2, search_payload.get("channels")
     brain_read_payload = json.loads(responses[3]["result"]["content"][0]["text"])
     assert brain_read_payload["status"] == "ok" and "27届支教队" in brain_read_payload["content"]
     stage_payload = json.loads(responses[4]["result"]["content"][0]["text"])

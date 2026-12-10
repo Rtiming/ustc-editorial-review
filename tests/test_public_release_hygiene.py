@@ -81,3 +81,16 @@ def test_external_bridge_command_from_machine_config(monkeypatch, tmp_path):
     assert OrangePiWeMpBridge().command == ["ssh", "archive-host", "wemp-mcp"]
     monkeypatch.setenv("EDITORIAL_BRAIN_MCP_CMD", "my-gateway --stdio")
     assert BrainLibraryBridge().command == ["my-gateway", "--stdio"]
+
+
+def test_split_command_keeps_windows_paths(monkeypatch):
+    from editorial_review import paths
+
+    monkeypatch.setattr(paths.sys, "platform", "win32")
+    assert paths.split_command(r'"C:\Program Files\Python\python.exe" D:\a\mock.py') == [
+        r"C:\Program Files\Python\python.exe",
+        r"D:\a\mock.py",
+    ]
+    assert paths.split_command(r"'C:\tools\py.exe' --stdio") == [r"C:\tools\py.exe", "--stdio"]
+    monkeypatch.setattr(paths.sys, "platform", "linux")
+    assert paths.split_command("ssh host 'python3 /x y.py'") == ["ssh", "host", "python3 /x y.py"]
