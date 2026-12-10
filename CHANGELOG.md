@@ -7,6 +7,7 @@
 - 外部知识库与公众号归档库MCP通道改为默认关闭，命令只从本机配置`brain_mcp_cmd`、`wemp_mcp_cmd`或环境变量读取。
 - 版本号统一由`editorial_review.__version__`提供；非可编辑安装时随包带上渲染探针脚本与基线规范库；Pillow改为必需依赖，修复不装可选组件时无法启动。
 - 新增公开发布卫生测试、三系统CI与`tools/export_baseline_rules.py`。
+- Windows：外部通道命令字符串保留反斜杠路径；MCP子进程统一UTF-8收发；公众号归档通道改用读线程，修复`select`不支持管道导致的不可用。
 
 ## 2.2.0（2026-12-03）
 
