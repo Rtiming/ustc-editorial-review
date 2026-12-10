@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "title": "团学推文与新闻稿审核规范库",
+  "revision": "0.3.0",
+  "updated_on": "2026-12-04",
+  "schema_path": "profile.schema.json",
+  "knowledge_bases": [
+    {
+      "kb_id": "ustc_entities",
+      "title": "中国科学技术大学专名、院系英才班、校区与团学实体知识库",
+      "revision": "1.1.0",
+      "path": "knowledge/ustc_entities.json"
+    },
+    {
+      "kb_id": "ustc_political_terms",
+      "title": "高校共青团与校园新闻政治表述、涉港澳台及中科大精神谱系规范词库",
+      "revision": "1.0.0",
+      "path": "knowledge/political_terms.json"
+    }
+  ],
+  "common_references": [],
+  "profiles": [
+    {
+      "profile_id": "platform_wechat_mp",
+      "title": "微信公众号平台运营与技术规则",
+      "layer": "platform",
+      "revision": "1.2.0",
+      "status": "active",
+      "path": "profiles/platform_wechat_mp.json"
+    },
+    {
+      "profile_id": "common_editorial",
+      "title": "团学推文与一般新闻稿通用审核规则",
+      "layer": "common",
+      "revision": "1.1.0",
+      "status": "active",
+      "path": "profiles/common_editorial.json"
+    },
+    {
+      "profile_id": "ustc_campus_media",
+      "title": "中国科学技术大学校园新媒体与新闻宣传通用规则",
+      "layer": "common",
+      "revision": "1.1.0",
+      "status": "active",
+      "path": "profiles/ustc_campus_media.json"
+    },
+    {
+      "profile_id": "org_ustc_yzjt",
+      "title": "中国科大研究生支教团推文与新闻稿审核专项",
+      "layer": "organization",
+      "revision": "1.0.0",
+      "status": "active",
+      "path": "profiles/org_ustc_yzjt.json"
+    },
+    {
+      "profile_id": "org_ustc_qckd",
+      "title": "青春科大与校团委推文审核专项",
+      "layer": "organization",
+      "revision": "0.1.0",
+      "status": "draft",
+      "path": "profiles/org_ustc_qckd.json"
+    },
+    {
+      "profile_id": "org_ustc_stgzw",
+      "title": "中国科学技术大学校学生社团管理指导委员会（社团推文审核专项）",
+      "layer": "organization",
+      "revision": "1.0.0",
+      "status": "active",
+      "path": "profiles/org_ustc_stgzw.json"
+    }
+  ],
+  "templates": [
+    {
+      "template_id": "org_template",
+      "profile_id": "org_example_replace_me",
+      "title": "<组织全称>推文与新闻稿审核专项（模板）",
+      "layer": "organization",
+      "revision": "0.2.0",
+      "status": "template",
+      "path": "profiles/org_template.json"
+    }
+  ]
+}

@@ -1,0 +1,359 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Rtiming/ustc-editorial-review/blob/main/src/editorial_review/baseline_rules/profile.schema.json",
+  "title": "EditorialReviewProfile",
+  "description": "团学推文与新闻稿模块化审核规则包 Schema（对齐报销规范库设计）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "profile_id",
+    "title",
+    "revision",
+    "layer",
+    "status",
+    "extends",
+    "scope",
+    "sources",
+    "rules"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "enum": [
+        1,
+        2
+      ]
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{2,63}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "layer": {
+      "type": "string",
+      "enum": [
+        "platform",
+        "common",
+        "organization",
+        "case"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "draft",
+        "template",
+        "retired"
+      ]
+    },
+    "extends": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{2,63}@[0-9]+\\.[0-9]+\\.[0-9]+$"
+      },
+      "uniqueItems": true
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "wechat_mp",
+              "campus_web",
+              "news_portal",
+              "general_doc"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "document_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "event_news",
+              "event_preview",
+              "recruitment",
+              "public_notice",
+              "feature_story",
+              "summary_report",
+              "general"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "institution": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "organizations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "case_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_id",
+          "kind",
+          "title",
+          "location"
+        ],
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "platform_policy",
+              "official_document",
+              "official_summary_pending_fulltext",
+              "skill_reference",
+              "organization_guideline",
+              "user_instruction",
+              "historical_sample",
+              "national_standard"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1
+          },
+          "published_on": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accessed_on": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule_id",
+          "revision",
+          "statement",
+          "authority",
+          "status",
+          "mode",
+          "severity",
+          "check_ref",
+          "source_refs"
+        ],
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.]{2,80}$"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "authority": {
+            "type": "string",
+            "enum": [
+              "platform_hard_rule",
+              "law_or_policy",
+              "institution_rule",
+              "organization_rule",
+              "editorial_standard",
+              "user_preference"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "candidate",
+              "confirmed",
+              "disputed",
+              "superseded",
+              "retired"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "offline",
+              "deterministic_offline",
+              "render_visual",
+              "semantic",
+              "semantic_llm",
+              "human_visual",
+              "human_gate"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "warning",
+              "suggestion"
+            ]
+          },
+          "check_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "params": {
+            "type": "object"
+          },
+          "scope_override": {
+            "type": "object"
+          },
+          "source_refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "confirmation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "by",
+              "at"
+            ],
+            "properties": {
+              "by": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          },
+          "valid_from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "supersedes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exception_to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dimension": {
+            "type": "string",
+            "enum": [
+              "compliance",
+              "fact",
+              "language",
+              "layout_visual",
+              "release_readiness"
+            ]
+          },
+          "category": {
+            "type": "string"
+          },
+          "fine_severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "major",
+              "minor",
+              "suggestion",
+              "info"
+            ]
+          },
+          "fix_effort": {
+            "type": "string",
+            "enum": [
+              "one_click",
+              "local_edit",
+              "needs_source",
+              "human_decision"
+            ]
+          }
+        }
+      }
+    },
+    "pending_questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

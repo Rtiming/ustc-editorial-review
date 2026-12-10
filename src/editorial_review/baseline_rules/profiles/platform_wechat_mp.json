@@ -1,0 +1,392 @@
+{
+  "schema_version": 2,
+  "profile_id": "platform_wechat_mp",
+  "title": "微信公众号平台运营与技术规则",
+  "revision": "1.2.0",
+  "layer": "platform",
+  "status": "active",
+  "extends": [],
+  "scope": {
+    "platforms": [
+      "wechat_mp"
+    ],
+    "document_kinds": [
+      "event_news",
+      "event_preview",
+      "recruitment",
+      "public_notice",
+      "feature_story",
+      "summary_report",
+      "general"
+    ],
+    "institution": null,
+    "organizations": [],
+    "case_ref": null,
+    "note": "拟发布到微信公众号的推文适用；秀米仅作排版器时不单独触发本包"
+  },
+  "sources": [
+    {
+      "source_id": "wx-mp-ops-spec",
+      "kind": "platform_policy",
+      "title": "微信公众平台运营规范与外部链接内容管理规范",
+      "location": "https://mp.weixin.qq.com/ (官方运营规范及kf.qq.com规则页)",
+      "published_on": null,
+      "accessed_on": "2026-12-02",
+      "sha256": null,
+      "note": "含诱导分享/关注、外部链接、版权原创转载、标题与导流规范"
+    },
+    {
+      "source_id": "wx-mp-draft-preview-rules",
+      "kind": "platform_policy",
+      "title": "微信公众平台草稿箱API权限与临时预览链接机制",
+      "location": "https://developers.weixin.qq.com/doc/offiaccount/Draft_Box/Get_draft_list.html",
+      "published_on": null,
+      "accessed_on": "2026-12-02",
+      "sha256": null,
+      "note": "2025-07起个人/未认证订阅号无draft/*权限；预览临时链接约12小时/500次且改稿失效"
+    },
+    {
+      "source_id": "wechat-captcha-field-log",
+      "kind": "skill_reference",
+      "title": "公众号抓取与人机验证边界实测记录",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": "2026-11-16",
+      "accessed_on": "2026-12-02",
+      "sha256": null,
+      "note": "校园出口访问mp.weixin.qq.com/s触发wappoc_appmsgcaptcha，禁止重试、代做或绕过"
+    },
+    {
+      "source_id": "cac-aigc-labeling-2025-art10",
+      "kind": "national_standard",
+      "title": "人工智能生成合成内容标识办法（国信办通字〔2025〕2号）",
+      "location": "https://www.cac.gov.cn/2025-03/14/c_1743654684782215.htm",
+      "published_on": "2025-03-14",
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "2025-03-07印发，2025-09-01施行。第10条针对用户发布生成合成内容的声明与标识行为。"
+    },
+    {
+      "source_id": "editorial-research-20261203",
+      "kind": "skill_reference",
+      "title": "团学推文与新闻稿审核工具升级调研",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": "2026-12-03",
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "相对审核模块根目录。元数据、内容交叉核对与视觉检查采用调研中记录的适用范围和证据要求。"
+    },
+    {
+      "source_id": "wcag-22-contrast-minimum",
+      "kind": "official_document",
+      "title": "WCAG 2.2 成功准则 1.4.3（最低对比度）",
+      "location": "https://www.w3.org/TR/WCAG22/#contrast-minimum",
+      "published_on": "2024-12-12",
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "发布检查采用的网页可读性参考值。组织另有适用标准时按其口径，并保留适用例外。"
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "wx.no_induced_sharing_or_follow",
+      "revision": "1.1.0",
+      "statement": "严禁通过红包、奖品、集赞、助力、强制转发解锁或道德绑架文案诱导分享朋友圈或强制关注公众号。",
+      "authority": "platform_hard_rule",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "blocker",
+      "check_ref": "semantic.wx.induced_behavior",
+      "source_refs": [
+        "wx-mp-ops-spec"
+      ],
+      "confirmation": {
+        "by": "公开官方平台规范核对",
+        "at": "2026-12-02"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "dimension": "compliance",
+      "category": "induced_behavior",
+      "fine_severity": "blocker",
+      "fix_effort": "human_decision"
+    },
+    {
+      "rule_id": "wx.external_links_and_traffic_diversion",
+      "revision": "1.1.0",
+      "statement": "核查正文及底部外链、外部二维码、个人微信号/QQ号/手机号与第三方跳转引导，避免违规导流或未授权外链导致限流、禁转或删文；校内活动确需附群号或报名入口时，须确认合规形态与平台限制。",
+      "authority": "platform_hard_rule",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "check_ref": "offline.regex.external_links_and_contacts",
+      "params": {
+        "flag_raw_urls_outside_whitelist": true,
+        "flag_qr_and_contact_patterns": true
+      },
+      "source_refs": [
+        "wx-mp-ops-spec"
+      ],
+      "confirmation": {
+        "by": "公开官方平台规范核对",
+        "at": "2026-12-02"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "dimension": "compliance",
+      "category": "external_links",
+      "fine_severity": "minor",
+      "fix_effort": "human_decision"
+    },
+    {
+      "rule_id": "wx.copyright_and_originality",
+      "revision": "1.1.0",
+      "statement": "不得未经授权搬运、洗稿他人原创图文、摄影或商用字体/素材；转载他人原创须走微信官方转载授权并在规定位置标注来源；非独创或未人工实质加工的拼接稿件不得滥用原创声明。",
+      "authority": "platform_hard_rule",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "blocker",
+      "check_ref": "semantic.wx.copyright_and_originality",
+      "source_refs": [
+        "wx-mp-ops-spec"
+      ],
+      "confirmation": {
+        "by": "公开官方平台规范核对",
+        "at": "2026-12-02"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "dimension": "compliance",
+      "category": "copyright",
+      "fine_severity": "blocker",
+      "fix_effort": "needs_source"
+    },
+    {
+      "rule_id": "wx.title_accuracy_no_clickbait",
+      "revision": "1.1.0",
+      "statement": "标题须与正文事实一致，不得使用夸大、惊悚、低俗或制造虚假悬念的标题党表述，避免滥用无意义特殊符号。",
+      "authority": "platform_hard_rule",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "warning",
+      "check_ref": "semantic.wx.title_consistency",
+      "source_refs": [
+        "wx-mp-ops-spec"
+      ],
+      "confirmation": {
+        "by": "公开官方平台规范核对",
+        "at": "2026-12-02"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "dimension": "fact",
+      "category": "title_accuracy",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit"
+    },
+    {
+      "rule_id": "wx.preview_link_snapshot_and_redaction",
+      "revision": "1.1.0",
+      "statement": "微信临时预览链接受有效期、访问次数和改稿影响。取稿时创建不可变的脱敏快照，从快照、日志、报告及长期台账移除临时凭据及分享追踪参数的值。遇人机验证即停止自动读取，由用户本人验证后提供快照，或改用秀米预览或官方草稿API。",
+      "authority": "editorial_standard",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "blocker",
+      "check_ref": "offline.ingest.wx_preview_safety",
+      "source_refs": [
+        "wx-mp-draft-preview-rules",
+        "wechat-captcha-field-log"
+      ],
+      "confirmation": {
+        "by": "实测边界与官方机制核对",
+        "at": "2026-12-02"
+      },
+      "valid_from": "2026-11-16",
+      "valid_until": null,
+      "dimension": "compliance",
+      "category": "preview_safety",
+      "fine_severity": "blocker",
+      "fix_effort": "human_decision",
+      "params": {
+        "redact_query_keys": [
+          "tempkey",
+          "sharer_shareinfo",
+          "sharer_shareinfo_first",
+          "pass_ticket",
+          "uin"
+        ],
+        "stop_on_verification": true
+      }
+    },
+    {
+      "rule_id": "wx.metadata_completeness_and_read_more",
+      "revision": "1.0.0",
+      "statement": "对照稿头、分享卡和后台字段核查标题、简介、封面引用及阅读原文。标题应一致，简介按账号要求填写。稿件承诺阅读原文时检查目的地、用途及是否可达，未配置且未承诺时按不适用处理。空字段和预览无法读取分别记录。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "release_readiness",
+      "category": "wechat_metadata",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.meta.title_and_digest",
+      "params": {
+        "required_fields": [
+          "title",
+          "cover_url"
+        ],
+        "optional_fields": [
+          "digest",
+          "source_url"
+        ],
+        "source_url_required_if_promised": true
+      },
+      "source_refs": [
+        "editorial-research-20261203"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "wx.aigc_and_original_declaration",
+      "revision": "1.0.0",
+      "statement": "核查原创标记、转载来源与授权材料。用户发布人工智能生成合成内容时应主动声明，并使用平台标识功能。以创作方说明、发布界面及素材证据判定适用性，字段空白或文风只作为待核线索。",
+      "authority": "law_or_policy",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "compliance",
+      "category": "original_and_aigc",
+      "fine_severity": "major",
+      "fix_effort": "needs_source",
+      "check_ref": "offline.meta.original_and_aigc",
+      "params": {
+        "fields": [
+          "is_original",
+          "copyright_stat",
+          "claim_source",
+          "aigc_type",
+          "aigc_wording"
+        ],
+        "require_aigc_declaration_if_generated": true,
+        "require_platform_label_if_generated": true
+      },
+      "source_refs": [
+        "cac-aigc-labeling-2025-art10",
+        "wx-mp-ops-spec",
+        "editorial-research-20261203"
+      ],
+      "confirmation": {
+        "by": "中国网信网正式原文",
+        "at": "2026-12-03",
+        "note": "核对第10、14条。原创与转载证据要求沿用平台包既有版权条目。"
+      },
+      "valid_from": "2025-09-01",
+      "valid_until": null
+    },
+    {
+      "rule_id": "wx.hidden_links_and_widgets",
+      "revision": "1.0.0",
+      "statement": "核查正文的隐藏链接、透明点击层、SVG链接及小程序、投票等交互组件。记录目标与可见入口，区分平台外壳控件、装饰和稿件动作。后台可用性和真机点击结果另取证。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "release_readiness",
+      "category": "wechat_widgets",
+      "fine_severity": "minor",
+      "fix_effort": "human_decision",
+      "check_ref": "offline.links.hidden_and_actionable_entry",
+      "params": {
+        "link_types": [
+          "anchor",
+          "svg_link",
+          "mini_program",
+          "vote",
+          "read_more"
+        ],
+        "hidden_signals": [
+          "zero_font_size",
+          "zero_opacity",
+          "same_color",
+          "transparent_click_layer"
+        ],
+        "exclude_platform_chrome": true
+      },
+      "source_refs": [
+        "editorial-research-20261203"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "wx.mobile_and_darkmode_rendering",
+      "revision": "1.0.0",
+      "statement": "在小屏与桌面、浅色与深色分别抽查正文及组件的实际对比度，复查透明PNG、SVG与背景合成后的可辨性。离线回放应注明微信深色样式是否触发，并保留同位置裁片供真机复核。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "render_visual",
+      "severity": "warning",
+      "dimension": "layout_visual",
+      "category": "wechat_light_dark",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "visual.render.contrast_light_dark",
+      "params": {
+        "viewport_widths": [
+          320,
+          375,
+          390,
+          430,
+          1280
+        ],
+        "color_schemes": [
+          "light",
+          "dark"
+        ],
+        "normal_text_min_contrast": 4.5,
+        "large_text_min_contrast": 3,
+        "check_transparent_assets": true
+      },
+      "source_refs": [
+        "editorial-research-20261203",
+        "wcag-22-contrast-minimum"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "wx.animations_and_dynamic_components",
+      "revision": "1.0.0",
+      "statement": "核查正文内多帧动图（GIF/动态WebP/APNG）、CSS动画、SVG SMIL交互展开动画、内滚轮播容器及音视频/投票/小程序等动态组件。多帧动图须抽帧验证全过程及深浅色适配，识别首帧空白或纯白底白块问题；交互展开与轮播组件须核对触发后或滚动后状态，并在发布前于真机复核。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "render_visual",
+      "severity": "warning",
+      "dimension": "layout_visual",
+      "category": "animations_and_dynamic",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "visual.render.animations_and_dynamic",
+      "params": {
+        "check_animated_keyframes": true,
+        "check_svg_smil_and_carousels": true,
+        "max_recommended_frames": 120,
+        "max_recommended_bytes": 2097152
+      },
+      "source_refs": [
+        "editorial-research-20261203"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    }
+  ],
+  "pending_questions": [
+    "确认常用各团学公众号的主体认证类型（认证订阅号/服务号 vs 未认证/个人订阅号），以判定哪些账号具备官方草稿箱API（draft/batchget、draft/get）权限。",
+    "核对各账号简介、作者等字段的必填范围，并在发稿版本确认原生交互和深色模式效果。"
+  ]
+}

@@ -1,0 +1,1246 @@
+{
+  "schema_version": 1,
+  "kb_id": "ustc_entities",
+  "title": "中国科学技术大学专名、院系英才班、校区与团学实体知识库",
+  "revision": "1.1.0",
+  "updated_on": "2026-12-04",
+  "description": "集中沉淀经核实的校名、一级学院、跨院科技英才班、校区园区、团学组织、品牌活动及科研/人物高频专名，供离线规则引擎与各类AI代理（DeepSeek、Claude、GPT等）统一查询、复核和持续扩充。",
+  "entries": [
+    {
+      "entity_id": "ustc.school",
+      "category": "institution",
+      "canonical": "中国科学技术大学",
+      "short_names": [
+        "中国科大",
+        "中科大",
+        "USTC"
+      ],
+      "english_name": "University of Science and Technology of China",
+      "parent_unit": null,
+      "acceptable_variants": [
+        "中国科学技术大学",
+        "中国科大",
+        "中科大",
+        "USTC"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "章程第二条明确校名为“中国科学技术大学”，中文简称“中国科大”“中科大”，英文缩写“USTC”。普通正文宜统一简称；误写“中国科技大学”“中科技术大学”由 ustc.school_name_and_vis_standard 拦截。",
+      "tags": [
+        "校名",
+        "章程"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学章程（2023年修订版）第二条",
+          "url": "https://xxgk.ustc.edu.cn/2017/1026/c13824a658030/page.htm"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.sgy",
+      "category": "college",
+      "canonical": "少年班学院",
+      "short_names": [
+        "少院"
+      ],
+      "english_name": "School of the Gifted Young",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学少年班学院",
+        "中国科大少年班学院",
+        "少年班学院"
+      ],
+      "avoid_patterns": [
+        {
+          "pattern": "少年班学院\\s*[（(]\\s*([\\u3400-\\u9fff]{2,14}学院)([\\u3400-\\u9fff]{0,14}班)?\\s*[）)]",
+          "is_regex": true,
+          "replacement": "少年班学院，入选对应科技英才班（个人简历语境亦可保留“少年班学院XX班”）",
+          "reason": "少年班学院与括号内学院同为中国科大并列一级学院，用括号套写易造成隶属关系歧义",
+          "severity": "minor"
+        }
+      ],
+      "nuance_note": "少年班学院为学校独立设置的一级学院，与数学科学学院、物理学院、计算机科学与技术学院等并列。少年班学院学生可跨院入选华罗庚班、严济慈班等科技英才班，学籍仍归少年班学院，正式新闻不宜把两个并列一级学院作括号套写。",
+      "tags": [
+        "学院",
+        "一级学院",
+        "跨院培养"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学少年班学院官网",
+          "url": "https://sgy.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.math",
+      "category": "college",
+      "canonical": "数学科学学院",
+      "short_names": [
+        "数学院",
+        "数学学院"
+      ],
+      "english_name": "School of Mathematical Sciences",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学数学科学学院",
+        "中国科大数学科学学院",
+        "数学科学学院"
+      ],
+      "avoid_patterns": [
+        {
+          "pattern": "(?:中国科学技术大学|中国科大|中科大)数学学院",
+          "is_regex": true,
+          "replacement": "中国科大数学科学学院",
+          "reason": "学校正式一级学院名称为“数学科学学院”，正式发稿不宜省略“科学”二字",
+          "severity": "minor"
+        }
+      ],
+      "nuance_note": "一级学院正式全称为“数学科学学院”，依托承办华罗庚数学科技英才班。",
+      "tags": [
+        "学院",
+        "数学"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学数学科学学院官网",
+          "url": "https://math.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.cs",
+      "category": "college",
+      "canonical": "计算机科学与技术学院",
+      "short_names": [
+        "计算机学院",
+        "计院"
+      ],
+      "english_name": "School of Computer Science and Technology",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学计算机科学与技术学院",
+        "中国科大计算机科学与技术学院",
+        "计算机科学与技术学院",
+        "计算机学院"
+      ],
+      "avoid_patterns": [
+        {
+          "pattern": "(?:中国科学技术大学|中国科大|中科大)计算机科学学院",
+          "is_regex": true,
+          "replacement": "中国科大计算机科学与技术学院",
+          "reason": "正式学院全称为“计算机科学与技术学院”，漏写“与技术”",
+          "severity": "minor"
+        }
+      ],
+      "nuance_note": "正式全称为“计算机科学与技术学院”，对外发稿、嘉宾介绍和头衔署名建议使用完整院名；口语或简短卡片可简称“计算机学院”。",
+      "tags": [
+        "学院",
+        "计算机"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学计算机科学与技术学院官网",
+          "url": "https://cs.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.phys",
+      "category": "college",
+      "canonical": "物理学院",
+      "short_names": [
+        "物院"
+      ],
+      "english_name": "School of Physical Sciences",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学物理学院",
+        "中国科大物理学院",
+        "物理学院"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "正式一级学院名称为“物理学院”。",
+      "tags": [
+        "学院",
+        "物理"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学物理学院官网",
+          "url": "https://physics.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.scms",
+      "category": "college",
+      "canonical": "化学与材料科学学院",
+      "short_names": [
+        "化院",
+        "化材学院"
+      ],
+      "english_name": "School of Chemistry and Materials Science",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学化学与材料科学学院",
+        "中国科大化学与材料科学学院",
+        "化学与材料科学学院"
+      ],
+      "avoid_patterns": [
+        {
+          "pattern": "化学材料科学学院",
+          "is_regex": false,
+          "replacement": "化学与材料科学学院",
+          "reason": "学院全称漏写“与”字",
+          "severity": "minor"
+        }
+      ],
+      "nuance_note": "正式一级学院名称为“化学与材料科学学院”。",
+      "tags": [
+        "学院",
+        "化学",
+        "材料"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学化学与材料科学学院官网",
+          "url": "https://scms.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.sist",
+      "category": "college",
+      "canonical": "信息科学技术学院",
+      "short_names": [
+        "信院",
+        "信息学院"
+      ],
+      "english_name": "School of Information Science and Technology",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学信息科学技术学院",
+        "中国科大信息科学技术学院",
+        "信息科学技术学院"
+      ],
+      "avoid_patterns": [
+        {
+          "pattern": "(?:中国科学技术大学|中国科大|中科大)信息科学与技术学院",
+          "is_regex": true,
+          "replacement": "中国科大信息科学技术学院",
+          "reason": "本校对应学院正式名称为“信息科学技术学院”（无“与”字）",
+          "severity": "minor"
+        }
+      ],
+      "nuance_note": "注意区分“信息科学技术学院”（无“与”）与“计算机科学与技术学院”（有“与”）。",
+      "tags": [
+        "学院",
+        "信息"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学信息科学技术学院官网",
+          "url": "https://sist.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.biox",
+      "category": "college",
+      "canonical": "生命科学与医学部",
+      "short_names": [
+        "生医部"
+      ],
+      "english_name": "Division of Life Sciences and Medicine",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "生命科学与医学部",
+        "生命科学学院",
+        "临床医学院",
+        "基础医学院"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "“生命科学与医学部”为学部，下设生命科学学院、基础医学院、临床医学院等；核对历史毕业履历与现行任职单位时须区分学部与下属学院。",
+      "tags": [
+        "学部",
+        "生命科学",
+        "医学"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学生命科学与医学部官网",
+          "url": "https://biox.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.elite.hualuogeng",
+      "category": "elite_class",
+      "canonical": "华罗庚数学科技英才班",
+      "short_names": [
+        "华罗庚班",
+        "华班"
+      ],
+      "english_name": "Hua Loo-Keng Talent Class in Mathematics",
+      "parent_unit": "数学科学学院（与中国科院数学与系统科学研究院联合创办，面向数学科学学院与少年班学院学生选拔）",
+      "acceptable_variants": [
+        "华罗庚数学科技英才班",
+        "华罗庚班",
+        "少年班学院华罗庚班",
+        "数学科学学院华罗庚班",
+        "少年班学院，入选华罗庚数学科技英才班"
+      ],
+      "avoid_patterns": [
+        {
+          "pattern": "华罗庚数学英才班",
+          "is_regex": false,
+          "replacement": "华罗庚数学科技英才班",
+          "reason": "正式全称含“科技”二字；简称可用“华罗庚班”",
+          "severity": "suggestion"
+        }
+      ],
+      "nuance_note": "华罗庚班由中国科大数学科学学院与中国科学院数学与系统科学研究院联合创办。少年班学院学生入选华罗庚班后学籍仍在少年班学院、按华罗庚班方案培养，因此个人简历及院系主页常见“中国科大少年班学院华罗庚班”（如计院邵帅教授主页），此写法可接受；正式新闻推荐“少年班学院，入选华罗庚数学科技英才班”，避免写成“少年班学院（数学科学学院华罗庚班）”导致并列一级学院括号套写。",
+      "tags": [
+        "英才班",
+        "华罗庚班",
+        "少年班学院",
+        "数学科学学院"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科大计算机学院邵帅教授个人主页",
+          "url": "https://cs.ustc.edu.cn/2022/0418/c23236a552092/page.htm"
+        },
+        {
+          "title": "中国科学技术大学数学科学学院官网",
+          "url": "https://math.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.elite.yanjici",
+      "category": "elite_class",
+      "canonical": "严济慈物理科技英才班",
+      "short_names": [
+        "严济慈班",
+        "严班"
+      ],
+      "english_name": "Yan Jici Talent Class in Physics",
+      "parent_unit": "物理学院（与中科院物理所等联合创办，面向物理学院与少年班学院选拔）",
+      "acceptable_variants": [
+        "严济慈物理科技英才班",
+        "严济慈班",
+        "物理学院严济慈班",
+        "少年班学院严济慈班"
+      ],
+      "avoid_patterns": [
+        {
+          "pattern": "严济慈物理英才班",
+          "is_regex": false,
+          "replacement": "严济慈物理科技英才班",
+          "reason": "正式全称含“科技”二字；简称可用“严济慈班”",
+          "severity": "suggestion"
+        }
+      ],
+      "nuance_note": "同华罗庚班，少年班学院学生入选严济慈班时避免双一级学院括号套写。",
+      "tags": [
+        "英才班",
+        "物理"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学物理学院官网",
+          "url": "https://physics.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.elite.lujiaxi",
+      "category": "elite_class",
+      "canonical": "卢嘉锡化学科技英才班",
+      "short_names": [
+        "卢嘉锡班"
+      ],
+      "english_name": "Lu Jiaxi Talent Class in Chemistry",
+      "parent_unit": "化学与材料科学学院",
+      "acceptable_variants": [
+        "卢嘉锡化学科技英才班",
+        "卢嘉锡班"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "依托化学与材料科学学院与中科院相关研究所联合培养。",
+      "tags": [
+        "英才班",
+        "化学"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学化学与材料科学学院官网",
+          "url": "https://scms.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.elite.beishizhang",
+      "category": "elite_class",
+      "canonical": "贝时璋生命科技英才班",
+      "short_names": [
+        "贝时璋班"
+      ],
+      "english_name": "Bei Shizhang Talent Class in Life Sciences",
+      "parent_unit": "生命科学与医学部",
+      "acceptable_variants": [
+        "贝时璋生命科技英才班",
+        "贝时璋班"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "依托生命科学与医学部与中科院生物物理所等联合培养。",
+      "tags": [
+        "英才班",
+        "生命科学"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学生命科学与医学部官网",
+          "url": "https://biox.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.elite.huaxia",
+      "category": "elite_class",
+      "canonical": "华夏计算机科技英才班",
+      "short_names": [
+        "华夏班"
+      ],
+      "english_name": "Huaxia Talent Class in Computer Science",
+      "parent_unit": "计算机科学与技术学院（与中科院计算技术研究所联合创办）",
+      "acceptable_variants": [
+        "华夏计算机科技英才班",
+        "华夏班"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "依托计算机科学与技术学院，面向计算机学院与少年班学院相关专业学生选拔。",
+      "tags": [
+        "英才班",
+        "计算机"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学计算机科学与技术学院官网",
+          "url": "https://cs.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.elite.zhaozhongyao",
+      "category": "elite_class",
+      "canonical": "赵忠尧应用物理科技英才班",
+      "short_names": [
+        "赵忠尧班"
+      ],
+      "english_name": "Zhao Zhongyao Talent Class in Applied Physics",
+      "parent_unit": "物理学院",
+      "acceptable_variants": [
+        "赵忠尧应用物理科技英才班",
+        "赵忠尧班"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "依托物理学院与中科院高能物理研究所等联合培养。",
+      "tags": [
+        "英才班",
+        "物理"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学物理学院官网",
+          "url": "https://physics.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.campus.all",
+      "category": "campus",
+      "canonical": "东校区 / 西校区 / 中校区 / 南校区 / 高新园区",
+      "short_names": [
+        "东区",
+        "西区",
+        "中区",
+        "南区",
+        "高新区"
+      ],
+      "english_name": "East / West / Middle / South Campus & High-Tech Campus",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "东校区",
+        "西校区",
+        "中校区",
+        "南校区",
+        "高新园区"
+      ],
+      "avoid_patterns": [
+        {
+          "pattern": "高新校区",
+          "is_regex": false,
+          "replacement": "高新园区",
+          "reason": "学校正式文件与标识一般称“高新园区”，正式公告建议核对为“高新园区”",
+          "severity": "suggestion"
+        }
+      ],
+      "nuance_note": "正式通知、活动地点栏建议写“东校区”“西校区”“中校区”“南校区”“高新园区”；口语简称“中区”等在地点字段由通用事实检查提示补全，正文中非地点字段不硬拦。",
+      "tags": [
+        "校区",
+        "地点"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学官网校区介绍",
+          "url": "https://www.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.org.youth_league",
+      "category": "student_org",
+      "canonical": "共青团中国科学技术大学委员会",
+      "short_names": [
+        "中国科大校团委",
+        "校团委"
+      ],
+      "english_name": "Youth League Committee of USTC",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "共青团中国科学技术大学委员会",
+        "中国科学技术大学校团委",
+        "中国科大校团委",
+        "校团委",
+        "青春科大",
+        "中国科大团委青年信息传媒中心",
+        "青春科大智慧团学综合信息平台"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "区分发文单位“校团委”、推文公众号“青春科大”、编辑机构“中国科大团委青年信息传媒中心”及第二课堂服务号“青春科大智慧团学综合信息平台”。",
+      "tags": [
+        "团学",
+        "校团委",
+        "青春科大"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "团学推文规范库 org_ustc_qckd",
+          "url": "../profiles/org_ustc_qckd.json"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.org.student_union",
+      "category": "student_org",
+      "canonical": "中国科学技术大学学生会",
+      "short_names": [
+        "中国科大学生会",
+        "校学生会"
+      ],
+      "english_name": "Student Union of USTC",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学学生会",
+        "中国科大学生会",
+        "校学生会",
+        "学术蜗"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "校学生会旗下品牌学习交流栏目包括“学术蜗”等；核对主办/承办部门及青年之家等活动场馆名称。",
+      "tags": [
+        "团学",
+        "学生会",
+        "学术蜗"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "中国科学技术大学学生会公众号样稿核读",
+          "url": "../profiles/ustc_campus_media.json"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.org.yzjt",
+      "category": "student_org",
+      "canonical": "中国科学技术大学研究生支教团",
+      "short_names": [
+        "中国科大研支团",
+        "研支团",
+        "中国科学技术大学第29届支教队",
+        "第29届支教队"
+      ],
+      "english_name": "USTC Postgraduate Volunteer Teaching Team",
+      "parent_unit": "共青团中国科学技术大学委员会",
+      "acceptable_variants": [
+        "中国科学技术大学研究生支教团",
+        "中国科学技术大学第29届支教队",
+        "中国科学技术大学研究生支教团第29届支教队",
+        "第29届支教队",
+        "启明星“一帮一”助学导航活动",
+        "“启明星”小课堂",
+        "瀚海游学"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "区分学校层面“研究生支教团”与届次校队“第29届支教队”，服务地贵州六枝属“六枝特区”而非“六枝县”。专项细则见 org_ustc_yzjt。",
+      "tags": [
+        "团学",
+        "研支团",
+        "支教队"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "团学推文规范库 org_ustc_yzjt",
+          "url": "../profiles/org_ustc_yzjt.json"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.award.liuyou",
+      "category": "award_program",
+      "canonical": "最美“六有”大学生",
+      "short_names": [
+        "“六有”大学生"
+      ],
+      "english_name": null,
+      "parent_unit": "共青团中国科学技术大学委员会",
+      "acceptable_variants": [
+        "中国科学技术大学2026年度最美“六有”大学生",
+        "最美“六有”大学生"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "“六有”固定表述为：有理想、有追求、有担当、有作为、有品质、有修养；“六有”须带中文双引号。",
+      "tags": [
+        "评选",
+        "六有",
+        "校团委"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-03",
+      "sources": [
+        {
+          "title": "关于评选中国科学技术大学2026年度最美“六有”大学生的通知",
+          "url": "../profiles/org_ustc_qckd.json"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.org.stgzw",
+      "category": "student_org",
+      "canonical": "校学生社团管理指导委员会",
+      "short_names": [
+        "校社团管指委",
+        "社团管指委"
+      ],
+      "english_name": null,
+      "parent_unit": "共青团中国科学技术大学委员会",
+      "acceptable_variants": [
+        "中国科学技术大学校学生社团管理指导委员会",
+        "中国科大校学生社团管理指导委员会",
+        "校学生社团管理指导委员会",
+        "校社团管指委",
+        "社团管指委"
+      ],
+      "avoid_patterns": [
+        {
+          "pattern": "(?:校学生社团联合会|校社团联合会|校社联|学生社团管理委员会|校社管委)",
+          "is_regex": true,
+          "replacement": "校学生社团管理指导委员会",
+          "reason": "学校正式社团管理指导机构名称为「校学生社团管理指导委员会」（简称「校社团管指委」「社团管指委」），避免使用旧称或错称",
+          "severity": "minor"
+        }
+      ],
+      "nuance_note": "挂靠校团委，统筹全校学生社团注册年审、活动指导与宣传审核。",
+      "tags": [
+        "团学组织",
+        "社团管指委"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科学技术大学团委及社团管指委公开口径",
+          "url": "https://young.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.org.gsu",
+      "category": "student_org",
+      "canonical": "中国科学技术大学研究生会",
+      "short_names": [
+        "校研究生会",
+        "校研会"
+      ],
+      "english_name": null,
+      "parent_unit": "共青团中国科学技术大学委员会",
+      "acceptable_variants": [
+        "中国科学技术大学研究生会",
+        "中国科大研究生会",
+        "校研究生会",
+        "校研会"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "正式全称为「中国科学技术大学研究生会」，简称为「校研究生会」「校研会」。",
+      "tags": [
+        "团学组织",
+        "研究生会"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科学技术大学研究生会官网",
+          "url": "https://gu.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.org.fangcaoshe",
+      "category": "student_org",
+      "canonical": "校学生芳草社青年志愿者协会",
+      "short_names": [
+        "芳草社",
+        "校芳草社"
+      ],
+      "english_name": null,
+      "parent_unit": "共青团中国科学技术大学委员会",
+      "acceptable_variants": [
+        "中国科学技术大学校学生芳草社青年志愿者协会",
+        "校学生芳草社青年志愿者协会",
+        "芳草社青年志愿者协会",
+        "芳草社"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "学校知名志愿服务类学生社团，正式注册全称为「校学生芳草社青年志愿者协会」。",
+      "tags": [
+        "团学组织",
+        "学生社团",
+        "志愿服务"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大校团委志愿服务工作口径",
+          "url": "https://young.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.eng",
+      "category": "college",
+      "canonical": "工程科学学院",
+      "short_names": [
+        "工院"
+      ],
+      "english_name": "School of Engineering Science",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学工程科学学院",
+        "中国科大工程科学学院",
+        "工程科学学院"
+      ],
+      "avoid_patterns": [
+        {
+          "pattern": "(?:中国科学技术大学|中国科大|中科大)工程学院",
+          "is_regex": true,
+          "replacement": "中国科大工程科学学院",
+          "reason": "正式学院全称为「工程科学学院」，不宜漏写「科学」二字",
+          "severity": "minor"
+        }
+      ],
+      "nuance_note": "一级学院，正式全称为「工程科学学院」。",
+      "tags": [
+        "学院",
+        "工程"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大工程科学学院官网",
+          "url": "https://ses.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.ess",
+      "category": "college",
+      "canonical": "地球和空间科学学院",
+      "short_names": [
+        "地空学院"
+      ],
+      "english_name": "School of Earth and Space Sciences",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学地球和空间科学学院",
+        "中国科大地球和空间科学学院",
+        "地球和空间科学学院",
+        "地空学院"
+      ],
+      "avoid_patterns": [
+        {
+          "pattern": "地球与空间科学学院",
+          "is_regex": false,
+          "replacement": "地球和空间科学学院",
+          "reason": "中国科大正式院名使用「和」字，为「地球和空间科学学院」（非「与」）",
+          "severity": "minor"
+        }
+      ],
+      "nuance_note": "注意连接词是「和」而非「与」：地球和空间科学学院。",
+      "tags": [
+        "学院",
+        "地空"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大地球和空间科学学院官网",
+          "url": "https://ess.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.snst",
+      "category": "college",
+      "canonical": "核科学技术学院",
+      "short_names": [
+        "核学院"
+      ],
+      "english_name": "School of Nuclear Science and Technology",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学核科学技术学院",
+        "中国科大核科学技术学院",
+        "核科学技术学院"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "一级学院，正式全称为「核科学技术学院」。",
+      "tags": [
+        "学院",
+        "核科学"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大核科学技术学院官网",
+          "url": "https://snst.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.som",
+      "category": "college",
+      "canonical": "管理学院",
+      "short_names": [
+        "管院"
+      ],
+      "english_name": "School of Management",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学管理学院",
+        "中国科大管理学院",
+        "管理学院"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "一级学院，正式全称为「管理学院」。",
+      "tags": [
+        "学院",
+        "管理"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大管理学院官网",
+          "url": "https://bs.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.spa",
+      "category": "college",
+      "canonical": "公共事务学院",
+      "short_names": [
+        "公管院"
+      ],
+      "english_name": "School of Public Affairs",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学公共事务学院",
+        "中国科大公共事务学院",
+        "公共事务学院"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "一级学院，正式全称为「公共事务学院」。",
+      "tags": [
+        "学院",
+        "公共事务"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大公共事务学院官网",
+          "url": "https://spa.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.hss",
+      "category": "college",
+      "canonical": "人文与社会科学学院",
+      "short_names": [
+        "人文学院"
+      ],
+      "english_name": "School of Humanities and Social Sciences",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学人文与社会科学学院",
+        "中国科大人文与社会科学学院",
+        "人文与社会科学学院",
+        "人文学院"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "一级学院，正式全称为「人文与社会科学学院」。",
+      "tags": [
+        "学院",
+        "人文"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大人文与社会科学学院官网",
+          "url": "https://hss.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.marx",
+      "category": "college",
+      "canonical": "马克思主义学院",
+      "short_names": [
+        "马院"
+      ],
+      "english_name": "School of Marxism",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学马克思主义学院",
+        "中国科大马克思主义学院",
+        "马克思主义学院"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "一级学院，正式全称为「马克思主义学院」。",
+      "tags": [
+        "学院",
+        "思政"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大马克思主义学院官网",
+          "url": "https://marx.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.sme",
+      "category": "college",
+      "canonical": "微电子学院",
+      "short_names": [],
+      "english_name": "School of Microelectronics",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学微电子学院",
+        "中国科大微电子学院",
+        "微电子学院"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "一级学院，正式全称为「微电子学院」。",
+      "tags": [
+        "学院",
+        "微电子"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大微电子学院官网",
+          "url": "https://sme.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.cyber",
+      "category": "college",
+      "canonical": "网络空间安全学院",
+      "short_names": [
+        "网安学院"
+      ],
+      "english_name": "School of Cyber Science and Technology",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学网络空间安全学院",
+        "中国科大网络空间安全学院",
+        "网络空间安全学院",
+        "网安学院"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "一级学院，正式全称为「网络空间安全学院」。",
+      "tags": [
+        "学院",
+        "网安"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大网络空间安全学院官网",
+          "url": "https://cybersec.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.aids",
+      "category": "college",
+      "canonical": "人工智能与数据科学学院",
+      "short_names": [
+        "人工智能学院"
+      ],
+      "english_name": "School of Artificial Intelligence and Data Science",
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学人工智能与数据科学学院",
+        "中国科大人工智能与数据科学学院",
+        "人工智能与数据科学学院"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "一级学院，正式全称为「人工智能与数据科学学院」。",
+      "tags": [
+        "学院",
+        "人工智能"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大人工智能与数据科学学院官网",
+          "url": "https://saids.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.college.env",
+      "category": "college",
+      "canonical": "环境科学与工程系",
+      "short_names": [
+        "环境系"
+      ],
+      "english_name": null,
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学环境科学与工程系",
+        "中国科大环境科学与工程系",
+        "环境科学与工程系"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "直属系，正式全称为「环境科学与工程系」。",
+      "tags": [
+        "学院",
+        "环境"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大环境科学与工程系官网",
+          "url": "https://env.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.unit.art_center",
+      "category": "college",
+      "canonical": "艺术教学中心",
+      "short_names": [],
+      "english_name": null,
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学艺术教学中心",
+        "中国科大艺术教学中心",
+        "艺术教学中心"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "承担美育教学及多个表演艺术类学生社团挂靠指导工作。",
+      "tags": [
+        "教学单位",
+        "美育",
+        "社团挂靠"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大艺术教学中心官网",
+          "url": "https://art.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.lab.hfnl",
+      "category": "research_unit",
+      "canonical": "合肥微尺度物质科学国家研究中心",
+      "short_names": [
+        "微尺度国家研究中心"
+      ],
+      "english_name": null,
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "合肥微尺度物质科学国家研究中心",
+        "微尺度国家研究中心"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "国家级科研平台，注意全称为「合肥微尺度物质科学国家研究中心」。",
+      "tags": [
+        "科研平台"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "合肥微尺度物质科学国家研究中心官网",
+          "url": "https://hfnl.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.lab.nsrl",
+      "category": "research_unit",
+      "canonical": "国家同步辐射实验室",
+      "short_names": [
+        "同步辐射实验室"
+      ],
+      "english_name": null,
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "国家同步辐射实验室",
+        "中国科大国家同步辐射实验室"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "国家级大科学装置依托单位。",
+      "tags": [
+        "科研平台"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "国家同步辐射实验室官网",
+          "url": "https://www.nsrl.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.lab.sklfs",
+      "category": "research_unit",
+      "canonical": "火灾安全全国重点实验室",
+      "short_names": [
+        "火灾实验室"
+      ],
+      "english_name": null,
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "火灾安全全国重点实验室",
+        "火灾科学国家重点实验室"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "重组后新名为「火灾安全全国重点实验室」，历史新闻可称原名「火灾科学国家重点实验室」。",
+      "tags": [
+        "科研平台"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大火灾安全全国重点实验室官网",
+          "url": "https://sklfs.ustc.edu.cn/"
+        }
+      ]
+    },
+    {
+      "entity_id": "ustc.unit.hospital",
+      "category": "institution",
+      "canonical": "中国科学技术大学附属第一医院",
+      "short_names": [
+        "中科大附一院",
+        "安徽省立医院"
+      ],
+      "english_name": null,
+      "parent_unit": "中国科学技术大学",
+      "acceptable_variants": [
+        "中国科学技术大学附属第一医院",
+        "中国科大附一院",
+        "中科大附一院",
+        "中国科学技术大学附属第一医院（安徽省立医院）"
+      ],
+      "avoid_patterns": [],
+      "nuance_note": "正式名称为「中国科学技术大学附属第一医院（安徽省立医院）」。",
+      "tags": [
+        "附属单位",
+        "医疗"
+      ],
+      "status": "confirmed",
+      "verified_on": "2026-12-04",
+      "sources": [
+        {
+          "title": "中国科大附一院官网",
+          "url": "https://www.ahslyy.com.cn/"
+        }
+      ]
+    }
+  ]
+}

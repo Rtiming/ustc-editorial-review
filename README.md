@@ -1,0 +1,105 @@
+# ustc-editorial-review
+
+面向高校团学新媒体的推文与新闻稿发布前预审工具。输入微信公众号预览链接、秀米链接、Word或Markdown稿件，输出按P0—P3分级、带原图红框圈注的审稿报告。
+
+它是发稿前的自查助手，不替代“三审三校”：没有人工签发回执时，报告只给出“内容质量结论”，不会判定“可以发布”。
+
+本项目为个人开源项目，不代表中国科学技术大学或任何团学组织的官方立场；随包规范库的口径以各单位现行正式文件为准。
+
+## 能做什么
+
+- 多源采集：微信公众号预览/正式链接、秀米预览、本地`.docx`/`.md`/`.html`/`.txt`。抓取时剥离`tempkey`、`pass_ticket`等临时参数；遇到微信或搜狗人机验证立即停止，返回`verification_required`，不绕过、不打码。
+- 确定性规则（不靠大模型）：标点数字（GB/T 15834、15835）、日期与星期一致、模板残留与占位符、隐藏外链、政治固定表述与涉港澳台用词、中国科大院系与英才班等专名、组织专项署名口径。
+- 真机渲染检测（可选）：用Playwright在320—430px手机宽度、微信深浅色模式下回放，检出文字重叠、溢出裁切、深色模式下透明图融底、对比度不足和二维码不可扫。
+- 大模型语义协查（可选）：任意OpenAI兼容接口（DeepSeek、Qwen、Kimi、OpenAI、OpenRouter、本地Ollama）查语病、逻辑和事实疑点。每条意见必须逐字落在原文上，编造的引文会被拦截。
+- 报告：JSON、SARIF、Markdown、HTML和A4 PDF审稿单，按P0阻断、P1必改、P2复核、P3优化分级，末页附三审三校签发栏。
+- MCP服务：`editorial-review mcp`提供标准stdio MCP，可接入Claude、Codex、Cursor等；`--mode review-only`只开放审稿与查词工具，适合放在办公电脑上。
+
+## 安装
+
+需要Python 3.10及以上。
+
+```bash
+git clone https://github.com/Rtiming/ustc-editorial-review.git
+cd ustc-editorial-review
+python -m pip install -e ".[render,docx]"
+python -m playwright install chromium   # 只在需要真机渲染检测时执行
+```
+
+## 快速开始
+
+```bash
+# 审一篇本地稿件（未装浏览器时加 --skip-render 跳过视觉检测）
+editorial-review run 稿件.md --out ./审稿输出 --skip-render
+
+# 指定组织专项，例如学生社团推文
+editorial-review run "<公众号预览链接>" --out ./审稿输出 --org org_ustc_stgzw
+
+# 接入大模型语义协查（API Key只从环境变量读取，不写入任何报告或日志）
+export DEEPSEEK_API_KEY=...
+editorial-review run 稿件.docx --out ./审稿输出 --llm-provider deepseek
+
+# 自检：代码、规范库、本机配置与运行态
+editorial-review doctor
+```
+
+输出目录里的`audit_report.pdf`可以直接发给作者逐条修改；改完再运行一次即可对比复审。
+
+MCP客户端配置示例：
+
+```json
+{
+  "mcpServers": {
+    "editorial-review": {
+      "command": "editorial-review",
+      "args": ["mcp", "--mode", "review-only", "--default-org", "org_ustc_stgzw"]
+    }
+  }
+}
+```
+
+## 规范库
+
+规则全部写在JSON规范库里，代码只负责执行。未绑定工作区时使用随包的基线规范库（`src/editorial_review/baseline_rules/`），包括：
+
+| 规则包 | 用途 |
+|---|---|
+| `common_editorial` | 通用文稿：事实、语言、标点数字、版面 |
+| `platform_wechat_mp` | 微信公众号平台规则与稿源安全 |
+| `ustc_campus_media` | 中国科大校园新媒体通用规则、专名与政治规范词库 |
+| `org_ustc_stgzw` | 学生社团推文（社团管指委口径） |
+| `org_ustc_qckd` | 青春科大与校团委推文 |
+| `org_ustc_yzjt` | 研究生支教团推文与新闻稿 |
+| `org_template` | 新组织专项模板 |
+
+要维护自己组织的规则，复制基线到任意目录作为业务工作区，再绑定：
+
+```bash
+editorial-review workspace bind /path/to/工作区     # 工作区内放 规范库/、cases/
+editorial-review rules validate
+```
+
+工作区、本机配置和运行态（SQLite、浏览器Profile）彼此分开，代码仓不存任何业务稿件或凭据，详见[架构设计与接口契约](docs/架构设计与接口契约.md)。
+
+## 可选外部通道
+
+检索功能默认只用本机收藏库、草稿库和搜狗低频兜底。另有两条外部通道默认关闭，需要自建对应的stdio MCP服务端，并在本机配置`~/.config/ustc-editorial-review/config.json`中填写命令后才会启用：
+
+- `brain_mcp_cmd`：提供`lib_search`/`lib_read`/`lib_contribute`的知识库网关；
+- `wemp_mcp_cmd`：`wechat-mp-research`类的公众号归档库。
+
+写法见[AI代理与多模型审稿接入指南](docs/AI代理与多模型审稿接入指南.md)第五节。
+
+## 开发
+
+```bash
+python -m pip install -e ".[render,docx,dev]"
+make test       # 全量pytest，默认使用随包基线规范库
+make lint       # ruff check + format --check
+```
+
+用自己的规范库跑同一套测试：`EDITORIAL_RULES_DIR=/path/to/规范库 make test`。维护者从业务规范库更新公开基线：`make baseline RULES_SOURCE=/path/to/规范库`，脚本会脱敏来源字段，发现本机路径或私人记录就拒绝导出。
+
+## 许可
+
+[AGPL-3.0-or-later](LICENSE)。把本工具包装成网络服务提供给他人时，需按AGPL提供对应源码。

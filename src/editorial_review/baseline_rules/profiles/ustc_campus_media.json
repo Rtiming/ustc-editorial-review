@@ -1,0 +1,341 @@
+{
+  "schema_version": 2,
+  "profile_id": "ustc_campus_media",
+  "title": "中国科学技术大学校园新媒体与新闻宣传通用规则",
+  "revision": "1.1.0",
+  "layer": "common",
+  "status": "active",
+  "extends": [
+    "common_editorial@1.1.0"
+  ],
+  "scope": {
+    "platforms": [
+      "wechat_mp",
+      "campus_web",
+      "news_portal",
+      "general_doc"
+    ],
+    "document_kinds": [
+      "event_news",
+      "event_preview",
+      "recruitment",
+      "public_notice",
+      "feature_story",
+      "summary_report",
+      "general"
+    ],
+    "institution": "中国科学技术大学",
+    "organizations": [],
+    "case_ref": null,
+    "note": "按办稿名义、发布渠道和新闻类型选择适用条款，新媒体账号管理与单稿审核分别取证。"
+  },
+  "sources": [
+    {
+      "source_id": "ustc-news-mgmt-2025-8",
+      "kind": "official_document",
+      "title": "中国科学技术大学新闻宣传管理办法（宣字〔2025〕8号）",
+      "location": "https://xcb.ustc.edu.cn/__local/D/D0/59/903A5B0E07CBBAA13E3B0329B41_F6CCDC28_DFE2F.pdf",
+      "published_on": "2025-12-31",
+      "accessed_on": "2026-12-03",
+      "sha256": "6934914aa1a0d9d8cb33670dc93a7b489f6945e40c40303a761f0be49c9586a9",
+      "note": "第2、9、11、12、14、17条分别涉及适用范围、分级审核、校新闻网、部门网站、境内采访和重大新闻发布。"
+    },
+    {
+      "source_id": "ustc-newmedia-mgmt-2025-9",
+      "kind": "official_document",
+      "title": "中国科学技术大学新媒体管理办法（宣字〔2025〕9号）",
+      "location": "https://xcb.ustc.edu.cn/__local/3/16/E0/076E7540B7011E0499E33084966_727621E3_DED4D.pdf",
+      "published_on": "2025-12-31",
+      "accessed_on": "2026-12-03",
+      "sha256": "ac16a457908ef8046e189f8841fddca7a1784813765e74ae9c67b1faa6d6ce20",
+      "note": "第7—10条为平台设立、备案、变更和年审，第12—14条为内容边界、分级发稿审核、转载来源及知识产权。"
+    },
+    {
+      "source_id": "ustc-charter-2023-art2",
+      "kind": "official_document",
+      "title": "中国科学技术大学章程（2023年修订版）",
+      "location": "https://xxgk.ustc.edu.cn/2017/1026/c13824a658030/page.htm",
+      "published_on": null,
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "第2条规定校名、中文简称及英文名称与缩写。"
+    },
+    {
+      "source_id": "ustc-vis-name-protection",
+      "kind": "official_document",
+      "title": "“中国科大”等学校标识通过国家商标注册",
+      "location": "https://xcb.ustc.edu.cn/info/1003/1692.htm",
+      "published_on": "2016-11-18",
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "商标注册公告供识别标识，具体使用及授权细则待核。"
+    },
+    {
+      "source_id": "editorial-research-20261203",
+      "kind": "skill_reference",
+      "title": "团学推文与新闻稿审核工具升级调研",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": "2026-12-03",
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "相对审核模块根目录。元数据、内容交叉核对与视觉检查采用调研中记录的适用范围和证据要求。"
+    },
+    {
+      "source_id": "ustc-entity-kb",
+      "kind": "organization_guideline",
+      "title": "中国科学技术大学专名、院系英才班、校区与团学实体知识库",
+      "location": "../knowledge/ustc_entities.json",
+      "published_on": "2026-12-03",
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "记录经官网核实的校内一级学院、跨院科技英才班、校区园区及团学组织口径，并驱动AI代理核验未入库专名。"
+    },
+    {
+      "source_id": "ustc-political-lexicon",
+      "kind": "organization_guideline",
+      "title": "高校共青团与校园新闻政治表述、涉港澳台及中科大精神谱系规范词库",
+      "location": "../knowledge/political_terms.json",
+      "published_on": "2026-12-04",
+      "accessed_on": "2026-12-04",
+      "sha256": null,
+      "note": "覆盖党政团固定提法、中科大校训与“六有”大学生规范表述、涉港澳台主权红线及民族宗教/地图核查提示。"
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "ustc.political_and_terminology_guard",
+      "revision": "1.0.0",
+      "statement": "以学校或所属单位、组织名义发稿时，按适用条款把关政治导向、法律政策、保密和文字规范，禁止发布涉密、不实或侵权内容。涉及领导人和涉港澳台、涉外称谓时按当期权威资料与引文语境逐项复核，判断可公开范围须查授权。",
+      "authority": "institution_rule",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "blocker",
+      "dimension": "compliance",
+      "category": "political_and_confidentiality",
+      "fine_severity": "blocker",
+      "fix_effort": "needs_source",
+      "check_ref": "semantic.political.terminology_and_confidentiality",
+      "source_refs": [
+        "ustc-news-mgmt-2025-8",
+        "ustc-newmedia-mgmt-2025-9"
+      ],
+      "confirmation": {
+        "by": "中国科学技术大学党委宣传部官网PDF",
+        "at": "2026-12-03",
+        "note": "宣字〔2025〕8号第2、9条，9号第12、14条。特定称谓及排版细则须查适用来源。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "ustc.political_and_sensitive_offline_screen",
+      "revision": "1.0.0",
+      "statement": "对领导人姓名和职务、重大政治表述、涉港澳台与涉外称谓、涉密及内部数据线索作离线初筛，报告原句与命中语境，转语义与人工复核。领导姓名拆行等格式细节按已确认的组织口径检查。",
+      "authority": "institution_rule",
+      "status": "candidate",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "compliance",
+      "category": "political_screening",
+      "fine_severity": "minor",
+      "fix_effort": "needs_source",
+      "check_ref": "offline.dict.political_and_sensitive_guard",
+      "params": {
+        "lexicon": "knowledge/political_terms.json",
+        "review_topics": [
+          "领导人姓名与职务",
+          "重大政治表述",
+          "涉港澳台与涉外称谓",
+          "中科大校训与六有表述",
+          "涉密与民族宗教边界"
+        ],
+        "preserve_quote_context": true,
+        "requires_context_review": true
+      },
+      "source_refs": [
+        "ustc-news-mgmt-2025-8",
+        "ustc-newmedia-mgmt-2025-9",
+        "editorial-research-20261203",
+        "ustc-political-lexicon"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "ustc.three_review_three_proof_signoff",
+      "revision": "1.0.0",
+      "statement": "新闻及新媒体发布执行分级审核和三审三校。校新闻网走“新闻投稿申请”，经单位审核、适用的职能部门复审及宣传部终审。部门网站依本单位流程审核。一级新媒体由党委宣传部分管领导审核，二、三级平台由本单位分管领导或指定审核人同意，向校级官方新媒体投稿走“新媒体投稿申请”及宣传部终审。境内媒体采访、重大新闻发布按各自适用流程审批。",
+      "authority": "institution_rule",
+      "status": "confirmed",
+      "mode": "human_gate",
+      "severity": "blocker",
+      "dimension": "release_readiness",
+      "category": "three_review_signoff",
+      "fine_severity": "blocker",
+      "fix_effort": "human_decision",
+      "check_ref": "human.workflow.three_review_signoff",
+      "params": {
+        "required_receipt": true,
+        "receipt_fields": [
+          "reviewer_role",
+          "draft_revision",
+          "decision",
+          "time",
+          "evidence_ref"
+        ],
+        "routes": {
+          "campus_news": "新闻投稿申请",
+          "department_web": "本单位新闻审核机制",
+          "level_1_new_media": "党委宣传部分管领导审核",
+          "level_2_3_new_media": "本单位分管领导或指定审核人审核",
+          "campus_new_media_submission": "新媒体投稿申请",
+          "domestic_media_interview": "境内媒体采访申请",
+          "major_news_event": "按事项性质由党委宣传部组织报批或走新闻发布活动申请"
+        }
+      },
+      "source_refs": [
+        "ustc-news-mgmt-2025-8",
+        "ustc-newmedia-mgmt-2025-9"
+      ],
+      "confirmation": {
+        "by": "中国科学技术大学党委宣传部官网PDF",
+        "at": "2026-12-03",
+        "note": "宣字〔2025〕8号第9、11、12、14、17条，9号第13条。具体审核人及每次留痕依发布渠道确认。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "ustc.school_name_and_vis_standard",
+      "revision": "1.0.0",
+      "statement": "校名使用“中国科学技术大学”，章程所列中文简称为“中国科大”“中科大”，英文缩写为“USTC”。普通正文宜统一简称，组织全称、正式标题和引文用各自名称。",
+      "authority": "institution_rule",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "ustc_naming",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.dict.ustc_names_and_terms",
+      "params": {
+        "canonical_full_name": "中国科学技术大学",
+        "preferred_short_name": "中国科大",
+        "allowed_short_names": [
+          "中国科大",
+          "中科大"
+        ],
+        "english_abbreviation": "USTC",
+        "english_full_name": "University of Science and Technology of China",
+        "forbidden_misspellings": [
+          "中国科技大学",
+          "中科技术大学",
+          "中国科学技大学"
+        ]
+      },
+      "source_refs": [
+        "ustc-charter-2023-art2"
+      ],
+      "confirmation": {
+        "by": "中国科学技术大学章程",
+        "at": "2026-12-03",
+        "note": "第2条确认。禁用变体仅指在正文中用作本校名称的语境。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "ustc.colleges_and_elite_classes",
+      "revision": "1.0.0",
+      "statement": "对照专名知识库核对本校一级学院、跨院科技英才班、校区园区与团学组织名称；避免将两个并列一级学院作括号套写（如少年班学院下括注数学科学学院）。个人简历语境下通行的跨院培养简称（如少年班学院华罗庚班）按来源语境保留，稿中未入库的专名与嘉宾头衔自动送入AI代理核验队列。",
+      "authority": "institution_rule",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "ustc_entities",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.dict.ustc_entities_and_terms",
+      "params": {
+        "knowledge_base": "knowledge/ustc_entities.json",
+        "extract_unverified_entities": true
+      },
+      "source_refs": [
+        "ustc-charter-2023-art2",
+        "ustc-entity-kb"
+      ],
+      "confirmation": {
+        "by": "中国科学技术大学官网学院主页与专名知识库",
+        "at": "2026-12-03",
+        "note": "核对少年班学院、数学科学学院、计算机科学与技术学院及华罗庚数学科技英才班等官方口径。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "ustc.vis_asset_authorization",
+      "revision": "1.0.0",
+      "statement": "检查本稿校徽、校名字标和账号标识是否采用学校提供的版本，并核对实际使用范围和授权依据。",
+      "authority": "institution_rule",
+      "status": "candidate",
+      "mode": "human_gate",
+      "severity": "warning",
+      "dimension": "compliance",
+      "category": "ustc_vis",
+      "fine_severity": "minor",
+      "fix_effort": "needs_source",
+      "check_ref": "human.meta.vis_asset_authorization",
+      "params": {
+        "required": false
+      },
+      "source_refs": [
+        "ustc-charter-2023-art2",
+        "ustc-vis-name-protection"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "ustc.account_registration_boundary",
+      "revision": "1.0.0",
+      "statement": "以学校或校内单位名义运营时按平台级别检查账号设立、备案、变更和年审。二、三级平台经主办单位确认后报党委宣传部、网络信息办公室审批备案，已备案账号按要求年审，职务或工作相关个人账号向所在单位报备。使用学校标识的个人账号按适用条款受监督。留存账号层证据及本次稿件审核回执。",
+      "authority": "institution_rule",
+      "status": "confirmed",
+      "mode": "human_gate",
+      "severity": "warning",
+      "dimension": "release_readiness",
+      "category": "account_registration",
+      "fine_severity": "minor",
+      "fix_effort": "human_decision",
+      "check_ref": "human.meta.account_registration_check",
+      "params": {
+        "oa_process": "新媒体备案申请",
+        "checks": [
+          "platform_level",
+          "registration",
+          "change_or_closure",
+          "annual_review"
+        ],
+        "personal_work_account_check": "所在单位报备",
+        "account_evidence_separate_from_article_signoff": true
+      },
+      "source_refs": [
+        "ustc-newmedia-mgmt-2025-9"
+      ],
+      "confirmation": {
+        "by": "中国科学技术大学党委宣传部官网PDF",
+        "at": "2026-12-03",
+        "note": "宣字〔2025〕9号第2、7—10条。第13条单独规定稿件审核。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    }
+  ],
+  "pending_questions": [
+    "核对校徽、VIS资产的正式使用细则与具体授权流程。",
+    "核对具体场景适用的政治称谓、姓名版式及各院系成文投稿、署名细则。"
+  ]
+}

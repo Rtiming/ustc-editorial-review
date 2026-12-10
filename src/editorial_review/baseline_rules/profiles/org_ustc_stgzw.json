@@ -1,0 +1,235 @@
+{
+  "schema_version": 2,
+  "profile_id": "org_ustc_stgzw",
+  "title": "中国科学技术大学校学生社团管理指导委员会（社团推文审核专项）",
+  "revision": "1.0.0",
+  "layer": "organization",
+  "status": "active",
+  "extends": [
+    "platform_wechat_mp@1.2.0",
+    "ustc_campus_media@1.1.0"
+  ],
+  "scope": {
+    "platforms": [
+      "wechat_mp",
+      "campus_web",
+      "news_portal",
+      "general_doc"
+    ],
+    "document_kinds": [
+      "event_news",
+      "event_preview",
+      "recruitment",
+      "public_notice",
+      "feature_story",
+      "summary_report",
+      "general"
+    ],
+    "institution": "中国科学技术大学",
+    "organizations": [
+      "中国科学技术大学校学生社团管理指导委员会",
+      "校学生社团管理指导委员会",
+      "校社团管指委",
+      "社团管指委",
+      "学生社团",
+      "校团委社团工作"
+    ],
+    "case_ref": null,
+    "note": "面向校团委与校学生社团管理指导委员会指导老师审核各类学生社团活动预告、招新、赛事演出、总结新闻稿与公众号推文。"
+  },
+  "sources": [
+    {
+      "source_id": "ustc-newmedia-mgmt-2025-9",
+      "kind": "official_document",
+      "title": "中国科学技术大学新媒体管理办法（宣字〔2025〕9号）",
+      "location": "https://xcb.ustc.edu.cn/__local/3/16/E0/076E7540B7011E0499E33084966_727621E3_DED4D.pdf",
+      "published_on": "2025-12-31",
+      "accessed_on": "2026-12-03",
+      "sha256": "ac16a457908ef8046e189f8841fddca7a1784813765e74ae9c67b1faa6d6ce20",
+      "note": "第12—14条：校内各级新媒体内容边界、分级发稿审核与知识产权规范。"
+    },
+    {
+      "source_id": "ustc-stgzw-club-registry",
+      "kind": "organization_guideline",
+      "title": "中国科学技术大学在册学生社团名录与命名规范",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": "2026-12-04",
+      "accessed_on": "2026-12-04",
+      "sha256": null,
+      "note": "仅收录学生社团公开注册全称、类别与挂靠单位，供自动核对社团命名一致性，不含个人隐私数据。"
+    },
+    {
+      "source_id": "ustc-political-lexicon",
+      "kind": "organization_guideline",
+      "title": "高校共青团与校园新闻政治表述、涉港澳台及中科大精神谱系规范词库",
+      "location": "../knowledge/political_terms.json",
+      "published_on": "2026-12-04",
+      "accessed_on": "2026-12-04",
+      "sha256": null,
+      "note": "面向团学与社团推文审核的政治表述与校园意识形态初筛词库。"
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "org.stgzw.club_official_name",
+      "revision": "1.0.0",
+      "statement": "学生社团对外发稿、活动海报、主办/承办署名及文末落款须使用经学校注册的正式社团全称（如「校学生国标舞协会」「校学生合唱团」），避免使用不规范简称或错误前缀。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "student_club_name",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.dict.student_club_names",
+      "params": {
+        "club_registry": "knowledge/ustc_student_clubs.json"
+      },
+      "source_refs": [
+        "ustc-stgzw-club-registry"
+      ],
+      "confirmation": {
+        "by": "社团管指委在册社团名录",
+        "at": "2026-12-04",
+        "note": "本机未放置社团名录文件时自动跳过，不阻塞通用审核。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.stgzw.org_terminology",
+      "revision": "1.0.0",
+      "statement": "核对校团委与社团管理机构规范称谓：全称为「中国科学技术大学校学生社团管理指导委员会」（简称「校社团管指委」「社团管指委」），避免误写为「校社联」「学生社团联合会」「社管委」等旧称或错称。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "org_terminology",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.dict.org_terminology",
+      "params": {
+        "canonical_terms": [
+          {
+            "canonical": "校学生社团管理指导委员会",
+            "variants": [
+              "校学生社团联合会",
+              "中国科大社团联合会",
+              "中科大社团联合会",
+              "校社团联合会",
+              "校社联",
+              "学生社团管理委员会",
+              "社团管理委员会",
+              "校社管委"
+            ]
+          },
+          {
+            "canonical": "共青团中国科学技术大学委员会",
+            "variants": [
+              "中国科大共青团委员会",
+              "中科大共青团委员会",
+              "中国科技大学团委"
+            ]
+          }
+        ]
+      },
+      "source_refs": [
+        "ustc-newmedia-mgmt-2025-9",
+        "ustc-stgzw-club-registry"
+      ],
+      "confirmation": {
+        "by": "中国科大校团委与社团管指委规范口径",
+        "at": "2026-12-04",
+        "note": "历史背景提及旧称时由语义/人工复核豁免。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.stgzw.event_elements_and_commercial_guard",
+      "revision": "1.0.0",
+      "statement": "社团活动预告与新闻须明确主办/承办/协办及指导单位、活动时间（含年份与星期一致）、具体校区楼宇地点、面向群体及报名方式；若稿件或配图出现校外商业品牌、企业赞助、收费项目、校外二维码或引流链接，须标为重点核查项并确认是否已履行学校审批手续。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "warning",
+      "dimension": "fact",
+      "category": "stgzw_event_and_commercial",
+      "fine_severity": "major",
+      "fix_effort": "needs_source",
+      "check_ref": "semantic.fact.stgzw_event_elements",
+      "source_refs": [
+        "ustc-newmedia-mgmt-2025-9"
+      ],
+      "confirmation": {
+        "by": "社团推文审核通用业务基线",
+        "at": "2026-12-04",
+        "note": "商业赞助与收费项目在高校社团推文中属高频风控点，必须提醒指导老师复核。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.stgzw.political_and_ideology_review",
+      "revision": "1.0.0",
+      "statement": "严格把关社团推文及配图的政治导向、意识形态与校园安全边界：核查党政团固定提法、涉港澳台及国家主权表述、配图中的中国地图边界、国旗/党旗/团徽/校徽规范使用，严禁宗教传教内容、低俗不当谐音梗、未授权肖像或未经批准的涉外联合宣传。",
+      "authority": "institution_rule",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "blocker",
+      "dimension": "compliance",
+      "category": "stgzw_political_and_ideology",
+      "fine_severity": "blocker",
+      "fix_effort": "needs_source",
+      "check_ref": "semantic.compliance.stgzw_campus_boundary",
+      "source_refs": [
+        "ustc-newmedia-mgmt-2025-9",
+        "ustc-political-lexicon"
+      ],
+      "confirmation": {
+        "by": "宣字〔2025〕9号及高校意识形态宣传规范",
+        "at": "2026-12-04",
+        "note": "与离线词库初筛互补，由DeepSeek结合正文与配图画面逐项复核。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.stgzw.three_tier_club_signoff",
+      "revision": "1.0.0",
+      "statement": "学生社团推文发布前须完成“社团负责人初审 → 指导教师复审 → 挂靠单位/校社团管指委终审”三审三校留痕，涉重大活动或校外合作须报校团委审批。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "human_gate",
+      "severity": "blocker",
+      "dimension": "release_readiness",
+      "category": "stgzw_signoff",
+      "fine_severity": "blocker",
+      "fix_effort": "human_decision",
+      "check_ref": "human.workflow.stgzw_club_signoff",
+      "params": {
+        "required_receipt": true,
+        "tiers": [
+          "社团负责人初审",
+          "社团指导教师复审",
+          "挂靠单位或校社团管指委终审"
+        ]
+      },
+      "source_refs": [
+        "ustc-newmedia-mgmt-2025-9"
+      ],
+      "confirmation": {
+        "by": "社团发稿三审三校管理惯例",
+        "at": "2026-12-04",
+        "note": "具体签发留痕在人工审批环节确认。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    }
+  ],
+  "pending_questions": [
+    "可由指导老师按学期随时补充本单位重点活动白名单、特定社团禁改表述及固定落款模板。"
+  ]
+}

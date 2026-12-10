@@ -1,0 +1,73 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ustc-editorial-review"
+dynamic = ["version"]
+description = "面向高校团学新媒体的推文、秀米与新闻稿发布前预审工具：确定性规则、真机渲染检测与大模型语义协查，人工签发不可替代"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Rtiming" }]
+keywords = ["editorial-review", "wechat", "proofreading", "mcp", "ustc"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Natural Language :: Chinese (Simplified)",
+    "Operating System :: OS Independent",
+    "Topic :: Text Processing :: Linguistic",
+]
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "jsonschema>=4.20",
+    "pillow>=10.0",
+    "tzdata>=2024.1; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+render = [
+    "playwright>=1.45",
+    "opencv-python>=4.9",
+    "numpy>=1.26",
+]
+docx = [
+    "python-docx>=1.1",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+editorial-review = "editorial_review.cli:main"
+ustc-editorial-review = "editorial_review.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Rtiming/ustc-editorial-review"
+Issues = "https://github.com/Rtiming/ustc-editorial-review/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.dynamic]
+version = { attr = "editorial_review.__version__" }
+
+[tool.setuptools.package-data]
+editorial_review = ["render/*.js", "baseline_rules/*.json", "baseline_rules/*.md", "baseline_rules/*/*.json"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["editorial_review*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]

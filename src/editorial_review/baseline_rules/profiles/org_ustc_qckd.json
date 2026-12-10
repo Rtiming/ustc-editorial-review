@@ -1,0 +1,346 @@
+{
+  "schema_version": 2,
+  "profile_id": "org_ustc_qckd",
+  "title": "青春科大与校团委推文审核专项",
+  "revision": "0.1.0",
+  "layer": "organization",
+  "status": "draft",
+  "extends": [
+    "common_editorial@1.1.0",
+    "ustc_campus_media@1.1.0",
+    "platform_wechat_mp@1.2.0"
+  ],
+  "scope": {
+    "platforms": [
+      "wechat_mp"
+    ],
+    "document_kinds": [
+      "event_news",
+      "event_preview",
+      "recruitment",
+      "public_notice",
+      "feature_story",
+      "summary_report",
+      "general"
+    ],
+    "institution": "中国科学技术大学",
+    "case_ref": null,
+    "organizations": [
+      "青春科大",
+      "中国科学技术大学校团委"
+    ],
+    "note": "明确账号、主办角色与适用年度后选用。2026年度评选条款按当期材料确认，账号通用编辑格式沿样稿待核。"
+  },
+  "sources": [
+    {
+      "source_id": "liuyou-2026-notice",
+      "kind": "official_document",
+      "title": "关于评选中国科学技术大学2026年度最美“六有”大学生的通知",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": "2026-11-04",
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "¶1—2、5、7、11、35—45、52—53，段序按Word XML正文中的w:p从1计。"
+    },
+    {
+      "source_id": "liuyou-2026-recommendation-form",
+      "kind": "official_document",
+      "title": "中国科学技术大学2026年度最美“六有”大学生候选人推荐表",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": null,
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "通知附件1，¶30—34、45、70。"
+    },
+    {
+      "source_id": "ustc-second-class-guide",
+      "kind": "organization_guideline",
+      "title": "第二课堂现行本地入口",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": null,
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "移动端“青春科大智慧团学综合信息平台”服务号。"
+    },
+    {
+      "source_id": "liuyou-vote-article-index",
+      "kind": "historical_sample",
+      "title": "历届最美“六有”大学生投票文章索引",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": null,
+      "accessed_on": "2026-12-03",
+      "sha256": null
+    },
+    {
+      "source_id": "qckd-2026-preview-analysis",
+      "kind": "historical_sample",
+      "title": "团学推文组织专项规则与审校基准",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": "2026-12-03",
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "仅引用组织专项表、脱敏的样本定位和统计，预览事实按样本版本解释。"
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "org.ustc_qckd.account_org_roles",
+      "revision": "0.1.0",
+      "statement": "区分“青春科大”推文账号、通知落款校团委、稿件编辑机构“中国科大团委青年信息传媒中心”及第二课堂移动端服务号“青春科大智慧团学综合信息平台”。主办和署名按本期正式材料记录。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "warning",
+      "dimension": "fact",
+      "category": "qckd_account_roles",
+      "fine_severity": "minor",
+      "fix_effort": "needs_source",
+      "check_ref": "semantic.meta.qckd_account_org_roles",
+      "params": {
+        "role_names": {
+          "article_account": "青春科大",
+          "notice_issuer": "校团委",
+          "sample_editor_credit": "中国科大团委青年信息传媒中心",
+          "second_class_service_account": "青春科大智慧团学综合信息平台"
+        },
+        "organization_full_name_from_current_notice": true,
+        "general_brand_policy_status": "candidate"
+      },
+      "source_refs": [
+        "liuyou-2026-notice",
+        "ustc-second-class-guide",
+        "qckd-2026-preview-analysis"
+      ],
+      "confirmation": {
+        "by": "2026年度校团委通知、本地第二课堂指南与本次样稿",
+        "at": "2026-12-03",
+        "note": "确认本案各主体的区分，品牌强制写法待查成文细则。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_qckd.liuyou_terms",
+      "revision": "0.1.0",
+      "statement": "2026年稿件首次正式出现时使用全称中国科学技术大学2026年度最美“六有”大学生。核对六项固定表述、当期类别及候选人状态，内部项目短称按语境保留。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "qckd_liuyou_terms",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.dict.qckd_liuyou_terms",
+      "params": {
+        "year": 2026,
+        "canonical_terms": [
+          "中国科学技术大学2026年度最美“六有”大学生",
+          "最美“六有”大学生"
+        ],
+        "short_forms_requiring_first_full_name": [
+          "最美六有大学生"
+        ],
+        "review_variants": [
+          "文体拓展"
+        ],
+        "six_terms": [
+          "有理想",
+          "有追求",
+          "有担当",
+          "有作为",
+          "有品质",
+          "有修养"
+        ],
+        "allowed_categories": [
+          "爱国荣校",
+          "学习科研",
+          "创新创业",
+          "社会实践",
+          "志愿服务",
+          "自强奋斗",
+          "文学艺术",
+          "体育拓展",
+          "精神文明建设",
+          "其他"
+        ],
+        "require_current_status": true
+      },
+      "source_refs": [
+        "liuyou-2026-notice",
+        "liuyou-2026-recommendation-form"
+      ],
+      "confirmation": {
+        "by": "2026年度校团委通知及附件1",
+        "at": "2026-12-03",
+        "note": "核对通知¶1—2、5、7、11、43及推荐表¶70。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_qckd.liuyou_process",
+      "revision": "0.1.0",
+      "statement": "按本年度通知区分个人申报、院级择优及公示、校团委常委会初选、网络投票及同步公示、答辩和名单确定。投票受众、频次、每人票数、截止及平台入口对照正式通知、经确认的新安排和后台配置。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "warning",
+      "dimension": "fact",
+      "category": "qckd_liuyou_process",
+      "fine_severity": "major",
+      "fix_effort": "needs_source",
+      "check_ref": "semantic.fact.qckd_liuyou_process",
+      "params": {
+        "year": 2026,
+        "stages": [
+          "个人申报",
+          "学院审核与公示",
+          "校级初选",
+          "网络投票与同步公示",
+          "答辩评审",
+          "名单确定"
+        ],
+        "original_notice_vote": {
+          "eligible_voters": "校内师生",
+          "frequency": "每日",
+          "min_votes": 1,
+          "max_votes": 10,
+          "max_votes_per_candidate": 1
+        },
+        "result_weights_percent": {
+          "defense": 70,
+          "online_vote": 30
+        },
+        "verify_current_fields": [
+          "开放与截止时点",
+          "入口",
+          "后续批准调整",
+          "后台配置"
+        ]
+      },
+      "source_refs": [
+        "liuyou-2026-notice",
+        "liuyou-2026-recommendation-form",
+        "ustc-second-class-guide",
+        "liuyou-vote-article-index",
+        "qckd-2026-preview-analysis"
+      ],
+      "confirmation": {
+        "by": "2026年度校团委通知",
+        "at": "2026-12-03",
+        "note": "核对¶35—43，参数保留原通知基线，后续经批准的变化按当篇材料核验。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_qckd.footer_credits",
+      "revision": "0.1.0",
+      "statement": "按当前账号模板核对样稿中“编辑｜姓名”“校对｜姓名”“校审｜姓名”“终审｜姓名”“声明｜……”与实际分工、授权和机构署名。固定顺序、必填角色、人数、全角分隔符和声明每篇适用性由组织确认。",
+      "authority": "organization_rule",
+      "status": "candidate",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "release_readiness",
+      "category": "qckd_footer_credits",
+      "fine_severity": "minor",
+      "fix_effort": "human_decision",
+      "check_ref": "offline.meta.footer_credits",
+      "params": {
+        "observed_labels": [
+          "编辑",
+          "校对",
+          "校审",
+          "终审",
+          "声明"
+        ],
+        "required_labels": [],
+        "separator": "｜",
+        "sample_editor_credit": "中国科大团委青年信息传媒中心",
+        "enforce_order": false,
+        "enforce_required_roles": false
+      },
+      "source_refs": [
+        "qckd-2026-preview-analysis",
+        "liuyou-vote-article-index"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_qckd.rights_note",
+      "revision": "0.1.0",
+      "statement": "版权声明按素材逐一核对来源、摄影、肖像及转载许可。样稿通用声明可交编辑参考，联系删除措辞本身不足以证明许可，作者字段留空也不足以判定侵权。",
+      "authority": "organization_rule",
+      "status": "candidate",
+      "mode": "semantic_llm",
+      "severity": "warning",
+      "dimension": "compliance",
+      "category": "qckd_rights_note",
+      "fine_severity": "minor",
+      "fix_effort": "needs_source",
+      "check_ref": "semantic.wx.copyright_and_originality",
+      "params": {
+        "required": false,
+        "verify_per_asset": true,
+        "evidence_fields": [
+          "source",
+          "permission",
+          "credit",
+          "portrait_consent"
+        ]
+      },
+      "source_refs": [
+        "qckd-2026-preview-analysis",
+        "liuyou-vote-article-index"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_qckd.candidate_display",
+      "revision": "0.1.0",
+      "statement": "按当篇承诺的类别及排序规则核对候选人卡片，同名、读音、推荐类别和状态逐项回查推荐表。同类相同排序键保留相对顺序，具体入口在投票实际页面及真机复核。",
+      "authority": "organization_rule",
+      "status": "candidate",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "fact",
+      "category": "qckd_candidate_display",
+      "fine_severity": "minor",
+      "fix_effort": "needs_source",
+      "check_ref": "offline.logic.claimed_sorting_order",
+      "params": {
+        "group_field": "candidate_category",
+        "required_candidate_fields": [
+          "name",
+          "category"
+        ],
+        "require_declared_order": true,
+        "stable_ties": true,
+        "scope": "within_group",
+        "observed_orders": [
+          "surname_pinyin_initial",
+          "surname_stroke_count"
+        ],
+        "verify_actionable_vote_entry": true,
+        "verify_mobile_display": true
+      },
+      "source_refs": [
+        "liuyou-2026-recommendation-form",
+        "liuyou-vote-article-index",
+        "qckd-2026-preview-analysis"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    }
+  ],
+  "pending_questions": [
+    "向校团委或账号责任人核对成文发稿手册、署名顺序、角色及声明模板。",
+    "投票公告刊发前回读本期批准版本及后台配置，核实投票入口、范围、票数和截止时点。"
+  ]
+}

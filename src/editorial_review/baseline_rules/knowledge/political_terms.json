@@ -1,0 +1,507 @@
+{
+  "schema_version": 1,
+  "lexicon_id": "ustc_political_and_editorial_terms",
+  "title": "高校共青团与校园新闻政治表述、涉港澳台及中科大精神谱系规范词库",
+  "revision": "1.0.0",
+  "updated_on": "2026-12-04",
+  "description": "面向中国科大校团委、社团管指委与基层团学新媒体的离线初筛词库。依据新华社新闻信息报道中的禁用词和慎用词、中共党史及共青团规范表述、中国科大章程与官方公开口径整理；涉及语义语境的条目交由AI与责任教师复核。",
+  "sources": [
+    "新华社新闻信息报道中的禁用词和慎用词（公开报道规范）",
+    "中国科学技术大学新闻宣传管理办法（宣字〔2025〕8号）",
+    "中国科学技术大学新媒体管理办法（宣字〔2025〕9号）",
+    "习近平总书记2016年4月26日考察中国科学技术大学重要讲话公开通稿"
+  ],
+  "exact_replacements": [
+    {
+      "bad": "中国共产党员员",
+      "canonical": "中国共产党党员",
+      "category": "political_term",
+      "severity": "blocker",
+      "title": "核对党政固定称谓（重字）",
+      "reason": "政治称谓多字错写「中国共产党员员」，规范表述为「中国共产党党员」"
+    },
+    {
+      "bad": "共产团员",
+      "canonical": "共青团员",
+      "category": "political_term",
+      "severity": "major",
+      "title": "核对共青团称谓",
+      "reason": "规范称谓为「共青团员」或「中国共产主义青年团团员」，不宜写作「共产团员」"
+    },
+    {
+      "bad": "中国共青团主义青年团",
+      "canonical": "中国共产主义青年团",
+      "category": "political_term",
+      "severity": "blocker",
+      "title": "核对共青团全称",
+      "reason": "共青团正式全称为「中国共产主义青年团」"
+    },
+    {
+      "bad": "中国共产青年团",
+      "canonical": "中国共产主义青年团",
+      "category": "political_term",
+      "severity": "blocker",
+      "title": "核对共青团全称（漏字）",
+      "reason": "漏写「主义」二字，正式全称为「中国共产主义青年团」"
+    },
+    {
+      "bad": "习近平新时代中国特色社会思想",
+      "canonical": "习近平新时代中国特色社会主义思想",
+      "category": "political_term",
+      "severity": "blocker",
+      "title": "核对重大政治思想全称（漏字）",
+      "reason": "漏写「主义」二字，重大政治思想表述必须逐字准确：习近平新时代中国特色社会主义思想"
+    },
+    {
+      "bad": "习近平新时代社会主义思想",
+      "canonical": "习近平新时代中国特色社会主义思想",
+      "category": "political_term",
+      "severity": "blocker",
+      "title": "核对重大政治思想全称（漏字）",
+      "reason": "漏写「中国特色」，规范全称为「习近平新时代中国特色社会主义思想」"
+    },
+    {
+      "bad": "习近平中国特色社会主义思想",
+      "canonical": "习近平新时代中国特色社会主义思想",
+      "category": "political_term",
+      "severity": "blocker",
+      "title": "核对重大政治思想全称（漏字）",
+      "reason": "漏写「新时代」，规范全称为「习近平新时代中国特色社会主义思想」"
+    },
+    {
+      "bad": "社会主义核心价值观点",
+      "canonical": "社会主义核心价值观",
+      "category": "political_term",
+      "severity": "major",
+      "title": "核对固定政治表述",
+      "reason": "多写「点」字，规范表述为「社会主义核心价值观」"
+    },
+    {
+      "bad": "社会主义核心价值观念",
+      "canonical": "社会主义核心价值观",
+      "category": "political_term",
+      "severity": "minor",
+      "title": "核对固定政治表述",
+      "reason": "正式固定提法为「社会主义核心价值观」"
+    },
+    {
+      "bad": "两个确定",
+      "canonical": "两个确立",
+      "category": "political_term",
+      "severity": "blocker",
+      "title": "核对重大政治提法（错字）",
+      "reason": "规范表述为「两个确立」，切勿误写为「两个确定」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "人类命运共同体理念思想",
+      "canonical": "人类命运共同体理念",
+      "category": "political_term",
+      "severity": "minor",
+      "title": "核对固定政治表述（杂糅）",
+      "reason": "规范表述为「构建人类命运共同体」或「人类命运共同体理念」"
+    },
+    {
+      "bad": "中央八项规定精髓",
+      "canonical": "中央八项规定精神",
+      "category": "political_term",
+      "severity": "major",
+      "title": "核对党内固定提法",
+      "reason": "规范表述为「中央八项规定精神」"
+    },
+    {
+      "bad": "二十大三中全会",
+      "canonical": "党的二十届三中全会",
+      "category": "political_term",
+      "severity": "major",
+      "title": "核对党的重要会议名称",
+      "reason": "全国代表大会称「党的二十大」，中央委员会全体会议应称「党的二十届三中全会」（「届」而非「大」）"
+    },
+    {
+      "bad": "二十大四中全会",
+      "canonical": "党的二十届四中全会",
+      "category": "political_term",
+      "severity": "major",
+      "title": "核对党的重要会议名称",
+      "reason": "中央委员会全体会议应称「党的二十届四中全会」（「届」而非「大」）"
+    },
+    {
+      "bad": "二十大二中全会",
+      "canonical": "党的二十届二中全会",
+      "category": "political_term",
+      "severity": "major",
+      "title": "核对党的重要会议名称",
+      "reason": "中央委员会全体会议应称「党的二十届二中全会」（「届」而非「大」）"
+    },
+    {
+      "bad": "十九大六中全会",
+      "canonical": "党的十九届六中全会",
+      "category": "political_term",
+      "severity": "major",
+      "title": "核对党的重要会议名称",
+      "reason": "中央委员会全体会议应称「党的十九届六中全会」（「届」而非「大」）"
+    },
+    {
+      "bad": "全国学联会",
+      "canonical": "中华全国学生联合会",
+      "category": "political_term",
+      "severity": "minor",
+      "title": "核对学联名称",
+      "reason": "正式全称为「中华全国学生联合会」，简称为「全国学联」，不宜写「全国学联会」"
+    },
+    {
+      "bad": "红专并进，理实交互",
+      "canonical": "红专并进、理实交融",
+      "category": "ustc_motto",
+      "severity": "major",
+      "title": "核对中国科大校训（错字）",
+      "reason": "中国科学技术大学校训为「红专并进、理实交融」，非「理实交互」"
+    },
+    {
+      "bad": "红专并进理实交互",
+      "canonical": "红专并进、理实交融",
+      "category": "ustc_motto",
+      "severity": "major",
+      "title": "核对中国科大校训（错字）",
+      "reason": "中国科学技术大学校训为「红专并进、理实交融」"
+    },
+    {
+      "bad": "潜心立德树人、执着攻坚创新",
+      "canonical": "潜心立德树人、执着攻关创新",
+      "category": "ustc_motto",
+      "severity": "major",
+      "title": "核对中国科大核心使命表述",
+      "reason": "学校规范表述为「潜心立德树人、执着攻关创新」（「攻关」而非「攻坚」）"
+    },
+    {
+      "bad": "潜心立德树人，执着攻坚创新",
+      "canonical": "潜心立德树人、执着攻关创新",
+      "category": "ustc_motto",
+      "severity": "major",
+      "title": "核对中国科大核心使命表述",
+      "reason": "学校规范表述为「潜心立德树人、执着攻关创新」（「攻关」而非「攻坚」）"
+    },
+    {
+      "bad": "有理想、有担当、有追求、有作为、有品质、有修养",
+      "canonical": "有理想、有追求、有担当、有作为、有品质、有修养",
+      "category": "ustc_liuyou_quote",
+      "severity": "major",
+      "title": "核对“六有”大学生18字标准顺序",
+      "reason": "习近平总书记嘱托的标准顺序为「有理想、有追求、有担当、有作为、有品质、有修养」（「有追求」在「有担当」之前）"
+    },
+    {
+      "bad": "有理想、有追求、有作为、有担当、有品质、有修养",
+      "canonical": "有理想、有追求、有担当、有作为、有品质、有修养",
+      "category": "ustc_liuyou_quote",
+      "severity": "major",
+      "title": "核对“六有”大学生18字标准顺序",
+      "reason": "习近平总书记嘱托的标准顺序为「有理想、有追求、有担当、有作为、有品质、有修养」（「有担当」在「有作为」之前）"
+    },
+    {
+      "bad": "有理想、有追求、有担当、有作为、有修养、有品质",
+      "canonical": "有理想、有追求、有担当、有作为、有品质、有修养",
+      "category": "ustc_liuyou_quote",
+      "severity": "major",
+      "title": "核对“六有”大学生18字标准顺序",
+      "reason": "习近平总书记嘱托的标准顺序为「有理想、有追求、有担当、有作为、有品质、有修养」（「有品质」在「有修养」之前）"
+    },
+    {
+      "bad": "奉献、友爱、互助、前进",
+      "canonical": "奉献、友爱、互助、进步",
+      "category": "political_term",
+      "severity": "major",
+      "title": "核对志愿服务精神标准表述",
+      "reason": "志愿服务精神规范表述为「奉献、友爱、互助、进步」（「进步」而非「前进」）"
+    },
+    {
+      "bad": "两弹一星精神",
+      "canonical": "“两弹一星”精神",
+      "category": "political_term",
+      "severity": "minor",
+      "title": "核对“两弹一星”精神规范引号",
+      "reason": "依据官方通稿及党史规范，「两弹一星」作特定历史概念使用时须加双引号，写作「“两弹一星”精神」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "中国和台湾",
+      "canonical": "大陆和台湾",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉台主权表述红线（并列误用）",
+      "reason": "严禁将「台湾」与「中国」并列；台湾是中国领土不可分割的一部分，规范表述为「大陆和台湾」「海峡两岸」或「中国大陆及台湾地区」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "中国与台湾",
+      "canonical": "大陆与台湾",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉台主权表述红线（并列误用）",
+      "reason": "严禁将「台湾」与「中国」并列，规范表述为「大陆与台湾」或「海峡两岸」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "中国和香港",
+      "canonical": "内地和香港",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉港主权表述红线（并列误用）",
+      "reason": "严禁将「香港」与「中国」并列，规范表述为「内地和香港」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "中国与香港",
+      "canonical": "内地与香港",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉港主权表述红线（并列误用）",
+      "reason": "严禁将「香港」与「中国」并列，规范表述为「内地与香港」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "中国和澳门",
+      "canonical": "内地和澳门",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉澳主权表述红线（并列误用）",
+      "reason": "严禁将「澳门」与「中国」并列，规范表述为「内地和澳门」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "中国与澳门",
+      "canonical": "内地与澳门",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉澳主权表述红线（并列误用）",
+      "reason": "严禁将「澳门」与「中国」并列，规范表述为「内地与澳门」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "中国和港澳台",
+      "canonical": "内地与港澳台",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉港澳台主权表述红线（并列误用）",
+      "reason": "严禁将「港澳台」与「中国」并列，规范表述为「内地与港澳台」或「中国内地及港澳台地区」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "中国与港澳台",
+      "canonical": "内地与港澳台",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉港澳台主权表述红线（并列误用）",
+      "reason": "严禁将「港澳台」与「中国」并列，规范表述为「内地与港澳台」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "大陆和香港",
+      "canonical": "内地和香港",
+      "category": "territorial_term",
+      "severity": "major",
+      "title": "涉港澳台“内地/大陆”用词区分",
+      "reason": "依据新华社新闻报道规范：相对香港、澳门使用「内地」，相对台湾使用「大陆」；此处建议改为「内地和香港」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "大陆与香港",
+      "canonical": "内地与香港",
+      "category": "territorial_term",
+      "severity": "major",
+      "title": "涉港澳台“内地/大陆”用词区分",
+      "reason": "相对香港、澳门应称「内地」而非「大陆」，建议改为「内地与香港」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "大陆和澳门",
+      "canonical": "内地和澳门",
+      "category": "territorial_term",
+      "severity": "major",
+      "title": "涉港澳台“内地/大陆”用词区分",
+      "reason": "相对香港、澳门应称「内地」而非「大陆」，建议改为「内地和澳门」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "大陆与澳门",
+      "canonical": "内地与澳门",
+      "category": "territorial_term",
+      "severity": "major",
+      "title": "涉港澳台“内地/大陆”用词区分",
+      "reason": "相对香港、澳门应称「内地」而非「大陆」，建议改为「内地与澳门」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "内地和台湾",
+      "canonical": "大陆和台湾",
+      "category": "territorial_term",
+      "severity": "major",
+      "title": "涉港澳台“内地/大陆”用词区分",
+      "reason": "相对台湾应称「大陆」而非「内地」，建议改为「大陆和台湾」或「海峡两岸」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "内地与台湾",
+      "canonical": "大陆与台湾",
+      "category": "territorial_term",
+      "severity": "major",
+      "title": "涉港澳台“内地/大陆”用词区分",
+      "reason": "相对台湾应称「大陆」而非「内地」，建议改为「大陆与台湾」或「海峡两岸」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "中港两地",
+      "canonical": "内地与香港两地",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉港规范称谓红线",
+      "reason": "严禁使用「中港」简称，规范表述为「内地与香港」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "中港关系",
+      "canonical": "内地与香港关系",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉港规范称谓红线",
+      "reason": "严禁使用「中港」简称，规范表述为「内地与香港关系」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "中台关系",
+      "canonical": "两岸关系",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉台规范称谓红线",
+      "reason": "严禁使用「中台」简称，规范表述为「两岸关系」或「大陆与台湾关系」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "中台两地",
+      "canonical": "海峡两岸",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉台规范称谓红线",
+      "reason": "严禁使用「中台」简称，规范表述为「海峡两岸」或「大陆与台湾两地」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "台湾政府",
+      "canonical": "台湾当局",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉台政治称谓红线",
+      "reason": "不得将台湾地区行政机构称为「台湾政府」，须称「台湾当局」或「台湾有关方面」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "台湾总统",
+      "canonical": "台湾地区领导人",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉台政治称谓红线",
+      "reason": "不得使用「台湾总统」等违背一个中国原则的表述，须称「台湾地区领导人」",
+      "skip_quote_context": true
+    },
+    {
+      "bad": "台湾国家",
+      "canonical": "台湾地区",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "涉台主权红线",
+      "reason": "台湾是中国的一个省/地区，严禁使用「台湾国家」等表述",
+      "skip_quote_context": true
+    }
+  ],
+  "regex_rules": [
+    {
+      "id": "territorial.taiwan_state_or_zhonggang",
+      "pattern": "台湾国(?!际|民党|语|立|学|术|内)|中港两国|中港(?=关系|两地|交流|合作|青年)",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "核对涉港澳台主权规范表述",
+      "reason": "检测到涉港澳台不规范表述，须严格遵循一个中国原则与新华社公开报道规范",
+      "suggestion": "台湾须称「中国台湾省」「台湾地区」，内地与香港交流须称「内地与香港」而非「中港」",
+      "skip_quote_context": true
+    },
+    {
+      "id": "territorial.roc_modern_context",
+      "pattern": "(?<!19[1-4]\\d年)中华民国(?!时期|成立|元年|初年|建国)",
+      "category": "territorial_term",
+      "severity": "major",
+      "title": "核对“中华民国”历史语境",
+      "reason": "除严格指代1912—1949年历史时期外，当代语境严禁使用「中华民国」称呼台湾地区",
+      "suggestion": "如属历史文献/民国史叙述请核实语境并加注年份；当代涉台表述严禁使用",
+      "skip_quote_context": true
+    },
+    {
+      "id": "territorial.hk_mo_tw_with_countries",
+      "pattern": "(?:香港|澳门|台湾)(?:等)?(?:多|几|数)?个?国家",
+      "category": "territorial_term",
+      "severity": "blocker",
+      "title": "严禁将港澳台归为“国家”",
+      "reason": "港澳台是中国领土组成部分，不得与主权国家并列称「……等国家」",
+      "suggestion": "改写为「……等国家和地区」",
+      "skip_quote_context": true
+    },
+    {
+      "id": "territorial.guoneiwai_with_hmt",
+      "pattern": "国内外(?:及|和|与)港澳台",
+      "category": "territorial_term",
+      "severity": "major",
+      "title": "核对“国内外”与“港澳台”并列表述",
+      "reason": "港澳台属于国内而非国外，与「国内外」并列易产生主权逻辑歧义",
+      "suggestion": "建议改为「海内外」「境内外」或「内地、港澳台及海外」",
+      "skip_quote_context": true
+    },
+    {
+      "id": "ustc.liuyou_missing_quotes",
+      "pattern": "(?<![“\"])六有大学生",
+      "category": "ustc_liuyou_quote",
+      "severity": "minor",
+      "title": "核对“六有”大学生规范引号",
+      "reason": "学校及校团委规范写作「“六有”大学生」（「六有」加中文双引号）",
+      "suggestion": "建议改为「“六有”大学生」",
+      "replacement": "“六有”大学生",
+      "skip_quote_context": true
+    },
+    {
+      "id": "propaganda.absolute_superlative",
+      "pattern": "(?:全网最[低高好强]|国家级最[高大强]|史无前例地?|绝对领先|100%保证|百分之百保证)",
+      "category": "exaggerated_claim",
+      "severity": "minor",
+      "title": "慎用绝对化或广告法夸大宣传用语",
+      "reason": "高校团学推文与公众号宣传应客观克制，避免无权威出处支撑的绝对化夸大表述",
+      "suggestion": "改用客观事实和数据说明，避免绝对化用语",
+      "skip_quote_context": true
+    }
+  ],
+  "watch_patterns": [
+    {
+      "id": "watch.central_leadership",
+      "pattern": "(?:习近平总书记|党中央|国务院|共青团中央|教育部|中共中央)",
+      "category": "political_watch",
+      "severity": "info",
+      "title": "涉及中央领导/党和国家机关表述（请逐字复核）",
+      "reason": "正文提及中央领导人或党和国家核心机关，须逐字核对官方通稿引文、职务排序、时间与全称",
+      "suggestion": "请AI与审核老师对照新华社/人民网官方原文逐字核验引文与称谓"
+    },
+    {
+      "id": "watch.religion_and_ethnicity",
+      "pattern": "(?:宗教活动|传教|布道|清真|少数民族|民族政策)",
+      "category": "campus_ideology_watch",
+      "severity": "minor",
+      "title": "涉及民族/宗教话题（请人工重点核查校园边界）",
+      "reason": "高校校园须严格遵守国家民族宗教政策及「宗教不得进校园」相关规定，学生社团不得开展宗教传教活动",
+      "suggestion": "请审核老师核实相关内容是否符合学校民族宗教工作政策与宣传口径"
+    },
+    {
+      "id": "watch.china_map_reminder",
+      "pattern": "(?:中国地图|世界地图|版图|疆域|南海诸岛|藏南|阿克赛钦)",
+      "category": "map_compliance_watch",
+      "severity": "minor",
+      "title": "涉及地图/疆域内容（请核验配图审图号与完整边界）",
+      "reason": "若正文或配图包含中国地图，必须采用自然资源部标准地图，严禁漏绘南海诸岛、钓鱼岛、赤尾屿、台湾岛及错绘藏南、阿克赛钦边界",
+      "suggestion": "请检查所有配图中的地图边界完整性与标准地图审图号"
+    }
+  ]
+}

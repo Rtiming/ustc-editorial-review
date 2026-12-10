@@ -1,0 +1,551 @@
+{
+  "schema_version": 2,
+  "profile_id": "org_ustc_yzjt",
+  "title": "中国科大研究生支教团推文与新闻稿审核专项",
+  "revision": "1.0.0",
+  "layer": "organization",
+  "status": "active",
+  "extends": [
+    "common_editorial@1.1.0",
+    "ustc_campus_media@1.1.0",
+    "platform_wechat_mp@1.2.0"
+  ],
+  "scope": {
+    "platforms": [
+      "wechat_mp",
+      "campus_web",
+      "news_portal",
+      "general_doc"
+    ],
+    "document_kinds": [
+      "event_news",
+      "event_preview",
+      "recruitment",
+      "public_notice",
+      "feature_story",
+      "summary_report",
+      "general"
+    ],
+    "institution": "中国科学技术大学",
+    "case_ref": null,
+    "organizations": [
+      "中国科学技术大学研究生支教团",
+      "中国科学技术大学第29届支教队"
+    ],
+    "note": "明确主办组织及发稿范围。届次、项目及事例中的已确认口径随各自来源使用。其他渠道按拟发布平台选择父规则。"
+  },
+  "sources": [
+    {
+      "source_id": "yzjt-29-recruitment-notice",
+      "kind": "official_document",
+      "title": "关于招募中国青年志愿者研究生支教团中国科学技术大学第29届支教队队员的通知",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": "2026-08-21",
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "¶1—4、18—38、45。DOCX段序按XML正文中的w:p从1计。"
+    },
+    {
+      "source_id": "yzjt-29-public-credit-20261118",
+      "kind": "user_instruction",
+      "title": "第29届支教队对外署名口径",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": "2026-11-18",
+      "accessed_on": "2026-12-03",
+      "sha256": null
+    },
+    {
+      "source_id": "yzjt-29-agenda",
+      "kind": "historical_sample",
+      "title": "第29届组队会纸质议程人工核读",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": null,
+      "accessed_on": "2026-12-03",
+      "sha256": null
+    },
+    {
+      "source_id": "yzjt-29-meeting-facts",
+      "kind": "historical_sample",
+      "title": "第29届组队会写稿事实与待办",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": null,
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "第3、9—11、19行。"
+    },
+    {
+      "source_id": "yzjt-public-article-index",
+      "kind": "historical_sample",
+      "title": "中国科大研究生支教团往届报道图文索引",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": null,
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "第5—30行。覆盖2026年1月至7月的历史样稿，原题及当时活动称谓保留。"
+    },
+    {
+      "source_id": "yzjt-29-training-record",
+      "kind": "historical_sample",
+      "title": "第29届急救培训报道与写稿说明",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": null,
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "第11—25行。"
+    },
+    {
+      "source_id": "yzjt-policy-and-activities-notes",
+      "kind": "historical_sample",
+      "title": "支教政策与科大实践研究底稿",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": null,
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "第19—75、84—124、158—167、213—215行。政策转述及沿革待查原件。"
+    },
+    {
+      "source_id": "liuyou-2026-project-notes",
+      "kind": "user_instruction",
+      "title": "2026年度最美“六有”大学生申报材料口径记录",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": null,
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "第39行记录个人计划去向，第41行记校团委通知中的启明星项目全称与支教队岗位写法。"
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "org.ustc_yzjt.org_and_team_names",
+      "revision": "1.0.0",
+      "statement": "区分学校研究生支教团与第29届校队。第29届对外署名写“中国科学技术大学第29届支教队”，正文可写“第29届支教队队员”。需同时交代团和队时可用“中国科学技术大学研究生支教团第29届支教队”。官方引文、历史原题和原档案按原文保留。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "yzjt_organization_and_team_names",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.dict.yzjt_naming_and_places",
+      "params": {
+        "cohort": 29,
+        "canonical_terms": [
+          "中国科学技术大学研究生支教团",
+          "中国科学技术大学第29届支教队",
+          "第29届支教队",
+          "中国科学技术大学研究生支教团第29届支教队"
+        ],
+        "forbidden_variants": [
+          "第29届研究生支教团",
+          "第29届研究生支教队"
+        ],
+        "exempt_contexts": [
+          "official_quote",
+          "original_title",
+          "historical_archive"
+        ]
+      },
+      "source_refs": [
+        "yzjt-29-recruitment-notice",
+        "yzjt-29-public-credit-20261118",
+        "yzjt-29-agenda",
+        "yzjt-29-training-record"
+      ],
+      "confirmation": {
+        "by": "第29届校团委招募通知与组织确认口径",
+        "at": "2026-12-03",
+        "note": "核对通知¶1—4、20—21及2026-11-18对外署名口径，适用于第29届。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_yzjt.historical_cohort_name",
+      "revision": "1.0.0",
+      "statement": "新写历史叙述可优先使用“中国科大第25届支教队”“第27届宁夏分队”等表达，并核对任职及分队。公开往稿原题中的“第27届研究生支教队”等保留。",
+      "authority": "organization_rule",
+      "status": "candidate",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "yzjt_historical_cohort_names",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.dict.yzjt_naming_and_places",
+      "params": {
+        "canonical_terms": [
+          "中国科大第25届支教队",
+          "第27届宁夏分队"
+        ],
+        "review_variants": [
+          "第25届研究生支教队",
+          "第27届研究生支教队",
+          "第28届研究生支教队"
+        ],
+        "exempt_contexts": [
+          "original_title",
+          "historical_archive",
+          "verbatim_quote"
+        ]
+      },
+      "source_refs": [
+        "yzjt-public-article-index",
+        "yzjt-29-meeting-facts",
+        "yzjt-29-public-credit-20261118"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_yzjt.people_and_roles",
+      "revision": "1.0.0",
+      "statement": "按本次名单、议程、分工或录音区分“第29届支教队队长”“第29届支教队队员”“支教团指导教师”“第29届支教队督导员”和主持人。往届来宾核对届次、分队及姓名，转写疑名须回看名单或原音，刊发署名依本次分工核对。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "warning",
+      "dimension": "fact",
+      "category": "yzjt_people_and_roles",
+      "fine_severity": "minor",
+      "fix_effort": "needs_source",
+      "check_ref": "semantic.fact.names_titles_orgs",
+      "params": {
+        "canonical_terms": [
+          "第29届支教队队长",
+          "第29届支教队队员",
+          "支教团指导教师",
+          "第29届支教队督导员"
+        ],
+        "role_confusions": [
+          [
+            "督导员",
+            "督导老师"
+          ],
+          [
+            "队长",
+            "团长"
+          ],
+          [
+            "往届代表",
+            "本届队员"
+          ]
+        ],
+        "fixed_footer_format_status": "candidate"
+      },
+      "source_refs": [
+        "yzjt-29-recruitment-notice",
+        "yzjt-29-agenda",
+        "yzjt-29-meeting-facts",
+        "liuyou-2026-project-notes"
+      ],
+      "confirmation": {
+        "by": "第29届校团委招募通知与组队会议程",
+        "at": "2026-12-03",
+        "note": "支持角色和姓名核对。固定署名模板仍待核。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_yzjt.national_project_name",
+      "revision": "1.0.0",
+      "statement": "现行招募、体检场景采用“中国青年志愿者研究生支教团”与“大学生志愿服务西部计划（研究生支教团）”各自的正式名称。首次交代西部计划全称，后文可用“西部计划”。第29届先培训后派遣，服务期一年。历史文件的旧项目名按原件核查。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "yzjt_national_project_names",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.dict.yzjt_naming_and_places",
+      "params": {
+        "canonical_terms": [
+          "中国青年志愿者研究生支教团",
+          "大学生志愿服务西部计划（研究生支教团）",
+          "大学生志愿服务西部计划",
+          "西部计划"
+        ],
+        "project_names": {
+          "national_org": "中国青年志愿者研究生支教团",
+          "current_project": "大学生志愿服务西部计划（研究生支教团）"
+        },
+        "cohort": 29,
+        "service_years": 1,
+        "training_before_dispatch": true,
+        "candidate_historical_names": [
+          "中国青年志愿者扶贫接力计划研究生支教团"
+        ],
+        "candidate_questions": [
+          "旧称对应时期",
+          "乡村教育专项归属"
+        ],
+        "exempt_contexts": [
+          "historical_original_title"
+        ]
+      },
+      "source_refs": [
+        "yzjt-29-recruitment-notice",
+        "yzjt-policy-and-activities-notes"
+      ],
+      "confirmation": {
+        "by": "第29届校团委招募通知",
+        "at": "2026-12-03",
+        "note": "核对¶1、4、28、32、37—38、45，确认本届现行称谓和服务期，沿革保留待核。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_yzjt.place_and_assignment",
+      "revision": "1.0.0",
+      "statement": "给服务地名称标注适用届次，区分计划、正式派驻、调研和社会实践。海原、六枝、皮山的行政区划及简写依发生时点复核。第28届公开去向和第29届团队计划可作来源线索，个人去向依分队与确认材料，皮山实践经历按实践报道核对。涉及青海循化、甘肃榆中等沿革信息时注明统计时点。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "warning",
+      "dimension": "fact",
+      "category": "yzjt_places_and_assignment",
+      "fine_severity": "minor",
+      "fix_effort": "needs_source",
+      "check_ref": "semantic.fact.yzjt_place_and_assignment",
+      "params": {
+        "place_rules": [
+          {
+            "full_name": "宁夏中卫市海原县",
+            "allowed_variants": [
+              "宁夏海原"
+            ],
+            "status": "candidate"
+          },
+          {
+            "full_name": "贵州省六盘水市六枝特区",
+            "allowed_variants": [
+              "贵州六枝",
+              "贵州六枝特区"
+            ],
+            "forbidden_variants": [
+              "六枝县"
+            ],
+            "status": "candidate"
+          },
+          {
+            "full_name": "新疆维吾尔自治区和田地区皮山县",
+            "allowed_variants": [
+              "新疆皮山"
+            ],
+            "status": "candidate"
+          }
+        ],
+        "reported_locations_by_cohort": {
+          "28": [
+            "宁夏海原",
+            "贵州六枝"
+          ],
+          "29": [
+            "宁夏海原",
+            "贵州六枝"
+          ]
+        },
+        "cohort_location_status": {
+          "28": "历史公开报道",
+          "29": "团队计划待随派遣回读"
+        },
+        "activity_types": [
+          "计划派遣",
+          "实际派驻",
+          "社会实践",
+          "服务地调研"
+        ],
+        "verify_personal_assignment": true
+      },
+      "source_refs": [
+        "yzjt-29-recruitment-notice",
+        "yzjt-29-training-record",
+        "yzjt-public-article-index",
+        "yzjt-policy-and-activities-notes",
+        "liuyou-2026-project-notes"
+      ],
+      "confirmation": {
+        "by": "第29届招募通知与组织确认记录",
+        "at": "2026-12-03",
+        "note": "核对培训、派遣与服务关系及已确认的个案用法。地名简称、全队去向沿革仅供复核。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_yzjt.training_and_service_stage",
+      "revision": "1.0.0",
+      "statement": "按本届批准材料分别使用“报名”“入选”“培训”“计划赴”“已赴”“完成服务”。2026年第29届按在训阶段核稿，2027年派遣按研支团实际安排更新。已通过考核或取得服务证书时保留对应凭证。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "warning",
+      "dimension": "fact",
+      "category": "yzjt_training_and_service",
+      "fine_severity": "minor",
+      "fix_effort": "needs_source",
+      "check_ref": "semantic.fact.yzjt_training_and_service_stage",
+      "params": {
+        "cohort": 29,
+        "stages": [
+          "报名",
+          "入选",
+          "培训",
+          "计划赴",
+          "已赴",
+          "完成服务"
+        ],
+        "stage_snapshot": {
+          "year": 2026,
+          "state": "培训"
+        },
+        "planned_dispatch_year": 2027,
+        "require_current_evidence": [
+          "具体分队",
+          "正式派遣",
+          "考核通过",
+          "服务证书"
+        ]
+      },
+      "source_refs": [
+        "yzjt-29-recruitment-notice",
+        "yzjt-29-training-record",
+        "liuyou-2026-project-notes"
+      ],
+      "confirmation": {
+        "by": "第29届校团委招募通知与培训记录",
+        "at": "2026-12-03",
+        "note": "核对通知¶18—38与应急救护培训记录。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_yzjt.qimingxing",
+      "revision": "1.0.0",
+      "statement": "启明星“一帮一”助学导航活动采用通知标题全称，注意引号闭合。“启明星”小课堂是另一个线上科普项目，两项活动的主办、承办及参与单位分别按本期材料核对。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "yzjt_qimingxing_project",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.dict.yzjt_naming_and_places",
+      "params": {
+        "canonical_terms": [
+          "启明星“一帮一”助学导航活动"
+        ],
+        "forbidden_variants": [
+          "启明星“一帮一“"
+        ],
+        "short_forms_requiring_first_full_name": [
+          "启明星一帮一"
+        ],
+        "project_names": {
+          "academic_support": "启明星“一帮一”助学导航活动",
+          "science_outreach": "“启明星”小课堂"
+        },
+        "organizer_carryover_status": "candidate"
+      },
+      "source_refs": [
+        "liuyou-2026-project-notes",
+        "yzjt-public-article-index",
+        "yzjt-policy-and-activities-notes"
+      ],
+      "confirmation": {
+        "by": "项目用稿记录所核校团委通知标题",
+        "at": "2026-12-03",
+        "note": "确认助学导航活动名称。小课堂主承办及沿用关系按届次待核。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_yzjt.hanhai_you_xue",
+      "revision": "1.0.0",
+      "statement": "历史报道采用“瀚海游学”。新稿按本期材料核对年度、来访群体、组织单位和个人角色，同一人在不同届的带队经历逐项取证。",
+      "authority": "organization_rule",
+      "status": "candidate",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "yzjt_hanhai_project",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.dict.yzjt_naming_and_places",
+      "params": {
+        "canonical_terms": [
+          "瀚海游学"
+        ],
+        "forbidden_variants": [
+          "翰海游学",
+          "瀚海研学"
+        ],
+        "project_names": {
+          "study_visit": "瀚海游学"
+        },
+        "verify_fields": [
+          "year",
+          "visitors",
+          "organizers",
+          "participant_role"
+        ]
+      },
+      "source_refs": [
+        "yzjt-public-article-index",
+        "yzjt-policy-and-activities-notes"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_yzjt.respectful_service_language",
+      "revision": "1.0.0",
+      "statement": "按事实和语境选用“服务地”“服务学校”“服务地各族师生”“科技支教”。民族构成、帮扶成效及有关政策引语，按当年原件及可公开范围复核，避免给服务地和学生写笼统的负面标签。",
+      "authority": "organization_rule",
+      "status": "candidate",
+      "mode": "semantic_llm",
+      "severity": "suggestion",
+      "dimension": "language",
+      "category": "yzjt_respectful_service",
+      "fine_severity": "suggestion",
+      "fix_effort": "local_edit",
+      "check_ref": "semantic.language.yzjt_respectful_service",
+      "params": {
+        "required": false,
+        "preferred_contextual_terms": [
+          "服务地",
+          "服务学校",
+          "服务地各族师生",
+          "科技支教"
+        ],
+        "review_terms": [
+          "贫困地区",
+          "缺志",
+          "缺智",
+          "帮扶地区",
+          "智志双扶",
+          "志智双扶"
+        ],
+        "preserve_verbatim_policy_quotes": true
+      },
+      "source_refs": [
+        "yzjt-policy-and-activities-notes"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    }
+  ],
+  "pending_questions": [
+    "向实际编辑确认固定署名栏、跨届历史写法与VIS细则。",
+    "以对应年度原件复核全国项目旧称、专项归属、历届服务点和“瀚海游学”参与角色。"
+  ]
+}

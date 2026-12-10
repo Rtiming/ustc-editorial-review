@@ -1,0 +1,780 @@
+{
+  "schema_version": 2,
+  "profile_id": "common_editorial",
+  "title": "团学推文与一般新闻稿通用审核规则",
+  "revision": "1.1.0",
+  "layer": "common",
+  "status": "active",
+  "extends": [],
+  "scope": {
+    "platforms": [
+      "wechat_mp",
+      "campus_web",
+      "news_portal",
+      "general_doc"
+    ],
+    "document_kinds": [
+      "event_news",
+      "event_preview",
+      "recruitment",
+      "public_notice",
+      "feature_story",
+      "summary_report",
+      "general"
+    ],
+    "institution": null,
+    "organizations": [],
+    "case_ref": null,
+    "note": "适用于所有微信公众号推文、秀米预览稿及一般Word/Markdown活动新闻稿"
+  },
+  "sources": [
+    {
+      "source_id": "skill-event-news",
+      "kind": "skill_reference",
+      "title": "活动与会议图文新闻方法",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": null,
+      "accessed_on": "2026-12-02",
+      "sha256": null
+    },
+    {
+      "source_id": "skill-manuscript-audit",
+      "kind": "skill_reference",
+      "title": "稿件逐条核对与证据收敛方法",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": "2026-11-24",
+      "accessed_on": "2026-12-02",
+      "sha256": null
+    },
+    {
+      "source_id": "skill-xiumi-review",
+      "kind": "skill_reference",
+      "title": "秀米稿件复核规范",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": "2026-11-09",
+      "accessed_on": "2026-12-02",
+      "sha256": null
+    },
+    {
+      "source_id": "gbt-15834-2011",
+      "kind": "national_standard",
+      "title": "GB/T 15834—2011 标点符号用法",
+      "location": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=22EA6D162E4110E752259661E1A0D0A8",
+      "published_on": "2011-12-30",
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "推荐性国家标准，2012-06-01实施。时分串冒号样式按本库编辑配置。"
+    },
+    {
+      "source_id": "gbt-15835-2011",
+      "kind": "national_standard",
+      "title": "GB/T 15835—2011 出版物上数字用法",
+      "location": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=F5DAC3377DA99C8D78AE66735B6359C7",
+      "published_on": "2011-07-29",
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "推荐性国家标准，2011-11-01实施。数字书写与单位符号的适用依据分别核对。"
+    },
+    {
+      "source_id": "skill-punctuation-and-numbers",
+      "kind": "skill_reference",
+      "title": "标点、数字、时间、术语和技术性文字审核",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": null,
+      "accessed_on": "2026-12-03",
+      "sha256": null
+    },
+    {
+      "source_id": "editorial-research-20261203",
+      "kind": "skill_reference",
+      "title": "团学推文与新闻稿审核工具升级调研",
+      "location": "内部参考资料（未随公开版发布）",
+      "published_on": "2026-12-03",
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "相对审核模块根目录。元数据、内容交叉核对与视觉检查采用调研中记录的适用范围和证据要求。"
+    },
+    {
+      "source_id": "wcag-22-contrast-minimum",
+      "kind": "official_document",
+      "title": "WCAG 2.2 成功准则 1.4.3（最低对比度）",
+      "location": "https://www.w3.org/TR/WCAG22/#contrast-minimum",
+      "published_on": "2024-12-12",
+      "accessed_on": "2026-12-03",
+      "sha256": null,
+      "note": "发布检查采用的网页可读性参考值。组织另有适用标准时按其口径，并保留适用例外。"
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "editorial.date_weekday_timezone",
+      "revision": "1.1.0",
+      "statement": "所有活动日期、星期、起止时间必须按北京时间（Asia/Shanghai）前后一致，严禁出现日期与星期不符或跨时区误换算。",
+      "authority": "editorial_standard",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "blocker",
+      "check_ref": "offline.date.weekday_consistency",
+      "params": {
+        "timezone": "Asia/Shanghai"
+      },
+      "source_refs": [
+        "skill-xiumi-review",
+        "skill-event-news"
+      ],
+      "confirmation": {
+        "by": "既有审校方法文档",
+        "at": "2026-12-02"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "dimension": "fact",
+      "category": "date_weekday",
+      "fine_severity": "blocker",
+      "fix_effort": "needs_source"
+    },
+    {
+      "rule_id": "editorial.no_template_or_previous_issue_residue",
+      "revision": "1.1.0",
+      "statement": "核查标题、摘要、封面、正文、群号、二维码和页尾，不得残留编辑器占位词（如“点击输入文字”）、上期期数、往期嘉宾/译者、旧日期或旧报名二维码。",
+      "authority": "editorial_standard",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "blocker",
+      "check_ref": "offline.residue.placeholders_and_old_issue",
+      "params": {
+        "placeholder_patterns": [
+          "点击输入文字",
+          "请输入标题",
+          "XXX",
+          "待补充",
+          "待定",
+          "TODO"
+        ]
+      },
+      "source_refs": [
+        "skill-xiumi-review"
+      ],
+      "confirmation": {
+        "by": "既有审校方法文档",
+        "at": "2026-12-02"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "dimension": "release_readiness",
+      "category": "template_residue",
+      "fine_severity": "blocker",
+      "fix_effort": "needs_source"
+    },
+    {
+      "rule_id": "editorial.names_titles_and_orgs_verified",
+      "revision": "1.1.0",
+      "statement": "出席人员姓名、职务、届次、主办/承办单位全称与简称须与本次书面材料或官方名单逐字核对；不得直接采用未经校对的语音转写人名，不得无依据借用往届未到场人物或虚构职务。",
+      "authority": "editorial_standard",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "blocker",
+      "check_ref": "semantic.fact.names_titles_orgs",
+      "source_refs": [
+        "skill-event-news",
+        "skill-manuscript-audit"
+      ],
+      "confirmation": {
+        "by": "既有审校方法文档",
+        "at": "2026-12-02"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "dimension": "fact",
+      "category": "names_and_roles",
+      "fine_severity": "blocker",
+      "fix_effort": "needs_source"
+    },
+    {
+      "rule_id": "editorial.speech_and_internal_boundary",
+      "revision": "1.1.0",
+      "statement": "会议讲话与多人发言须忠实保留原意与语气强度，不把建议写成指令、不虚构直接引语、不将多方观点笼统归给“代表们”；区分内部交流与公开报道，不暴露不宜公开的内部评估或敏感背景。",
+      "authority": "editorial_standard",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "warning",
+      "check_ref": "semantic.fact.speech_and_disclosure",
+      "source_refs": [
+        "skill-event-news"
+      ],
+      "confirmation": {
+        "by": "既有审校方法文档",
+        "at": "2026-12-02"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "dimension": "fact",
+      "category": "speech_and_disclosure",
+      "fine_severity": "minor",
+      "fix_effort": "needs_source"
+    },
+    {
+      "rule_id": "editorial.enrollment_and_reward_match_backend",
+      "revision": "1.1.0",
+      "statement": "报名开放状态、人数上限、学时、入口二维码及赠书/奖品等承诺必须与第二课堂或项目后台当前已确认状态一致；项目尚在暂存未发布时，正文须写“报名开放后”而非引导立即扫码报名，严禁误用动态签到码/签退码。",
+      "authority": "editorial_standard",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "blocker",
+      "check_ref": "semantic.fact.enrollment_backend_sync",
+      "source_refs": [
+        "skill-xiumi-review"
+      ],
+      "confirmation": {
+        "by": "既有审校方法文档",
+        "at": "2026-12-02"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "dimension": "fact",
+      "category": "enrollment_and_rewards",
+      "fine_severity": "blocker",
+      "fix_effort": "needs_source"
+    },
+    {
+      "rule_id": "editorial.typos_punctuation_and_numbers",
+      "revision": "1.1.0",
+      "statement": "检查常见错别字、“的地得”误用、中英文标点混用、文件名称首次出现规范使用书名号及前后数字口径一致性。",
+      "authority": "editorial_standard",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "check_ref": "offline.text.typos_and_punctuation",
+      "source_refs": [
+        "skill-event-news"
+      ],
+      "confirmation": {
+        "by": "既有审校方法文档",
+        "at": "2026-12-02"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "dimension": "language",
+      "category": "word_usage",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit"
+    },
+    {
+      "rule_id": "editorial.attribution_and_credits",
+      "revision": "1.1.0",
+      "statement": "核对文末文案、摄影、排版、责编、审核等署名与本次实际分工一致，不得误覆盖历史作者或无依据继承旧稿署名。",
+      "authority": "editorial_standard",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "warning",
+      "check_ref": "semantic.meta.credits_verification",
+      "source_refs": [
+        "skill-xiumi-review"
+      ],
+      "confirmation": {
+        "by": "既有审校方法文档",
+        "at": "2026-12-02"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "dimension": "release_readiness",
+      "category": "attribution",
+      "fine_severity": "minor",
+      "fix_effort": "needs_source"
+    },
+    {
+      "rule_id": "editorial.visual_preview_and_caption",
+      "revision": "1.1.0",
+      "statement": "图文发布前须结合清晰手机预览或逐页渲染图核查：书封比例与肖像不误裁脸、二维码四边清晰可扫、图注与画面事实一致（无证据不写左右顺序）、段落无异常溢出或空白。纯文本检查不替代本项视觉验收。",
+      "authority": "editorial_standard",
+      "status": "confirmed",
+      "mode": "human_gate",
+      "severity": "warning",
+      "check_ref": "visual.mobile_render_and_captions",
+      "source_refs": [
+        "skill-xiumi-review",
+        "skill-event-news"
+      ],
+      "confirmation": {
+        "by": "既有审校方法文档",
+        "at": "2026-12-02"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "dimension": "layout_visual",
+      "category": "mobile_preview_and_captions",
+      "fine_severity": "minor",
+      "fix_effort": "human_decision"
+    },
+    {
+      "rule_id": "editorial.punctuation_gbt15834",
+      "revision": "1.0.0",
+      "statement": "核查中文语段的标点配对、嵌套和位置。按本库体例将可确认的时分串统一为12:00一类形式，提示性冒号仍用中文标点。保留英文原题、代码、网址与逐字引文。",
+      "authority": "editorial_standard",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "punctuation",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.text.punctuation_gbt15834",
+      "params": {
+        "time_colon": ":",
+        "skip_contexts": [
+          "url",
+          "code",
+          "verbatim_quote",
+          "english_title"
+        ]
+      },
+      "source_refs": [
+        "gbt-15834-2011",
+        "skill-punctuation-and-numbers"
+      ],
+      "confirmation": {
+        "by": "国家标准目录与中文公文写作规范",
+        "at": "2026-12-03",
+        "note": "本库采用推荐性编辑基线并保留文种、引语和技术文本例外。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.numbers_and_units_gbt15835",
+      "revision": "1.0.0",
+      "statement": "区分计量、统计、编号、日期、概数和固定用语，同类数字用法保持一致。检查范围及单位表达有无歧义，单位符号按适用专业规范验证。保留原始数据和引语，人数、人次及各类分母须依来源核实。",
+      "authority": "editorial_standard",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "numbers_and_units",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.text.numbers_and_units_gbt15835",
+      "params": {
+        "range_connectors": [
+          "至",
+          "～",
+          "—"
+        ],
+        "unit_symbol_examples": {
+          "ml": "mL"
+        },
+        "preserve_fixed_expressions": true
+      },
+      "source_refs": [
+        "gbt-15835-2011",
+        "skill-punctuation-and-numbers"
+      ],
+      "confirmation": {
+        "by": "国家标准目录与中文公文写作规范",
+        "at": "2026-12-03",
+        "note": "本库采用推荐性编辑基线并保留文种、引语和技术文本例外。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.journal_and_citation_style",
+      "revision": "1.0.0",
+      "statement": "统一同篇期刊、报纸和引用标题的排版体例，区分出版物名称、机构名称与网站名称。英文期刊按选定体例统一使用原英文斜体或书名号，核对期刊全称、缩写及原题后局部调整。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "citation_style",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.text.journal_and_citation_style",
+      "params": {
+        "english_journal_styles": [
+          "italics",
+          "book_title_marks"
+        ],
+        "check_same_title_consistency": true
+      },
+      "source_refs": [
+        "gbt-15834-2011",
+        "editorial-research-20261203"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.readability_and_length",
+      "revision": "1.0.0",
+      "statement": "记录标题、摘要、单段和长句长度，结合手机阅读节奏提出拆段建议。长度上限按发布渠道配置。对无事实支撑的褒奖、套话和重复句给出保留原意的删改建议。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "deterministic_offline",
+      "severity": "suggestion",
+      "dimension": "language",
+      "category": "readability",
+      "fine_severity": "suggestion",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.text.readability_and_length",
+      "params": {
+        "record_paragraph_lengths": true,
+        "use_channel_limits_only": true,
+        "flag_repeated_phrases": true
+      },
+      "source_refs": [
+        "editorial-research-20261203",
+        "skill-event-news"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.claimed_sorting_order",
+      "revision": "1.0.0",
+      "statement": "对正文声称的排序规则按组验证，例如按姓氏拼音首字母或笔画。相同键保持相对顺序，多音姓与排序键不明时回查名单或编辑口径，报告相邻错序位置和所在分组。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "fact",
+      "category": "claimed_sort_order",
+      "fine_severity": "major",
+      "fix_effort": "needs_source",
+      "check_ref": "offline.logic.claimed_sorting_order",
+      "params": {
+        "require_declared_order": true,
+        "stable_ties": true,
+        "scope": "within_group",
+        "supported_orders": [
+          "surname_pinyin_initial",
+          "surname_stroke_count"
+        ]
+      },
+      "source_refs": [
+        "editorial-research-20261203"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.action_entry_closure",
+      "revision": "1.0.0",
+      "statement": "报名、投票等行动号召须给出可执行的入口或清楚路径。核查正文、阅读原文、卡片、二维码或菜单说明能否定位到同一期活动，并区分已提取入口、后台开放状态与真机可用回执。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "release_readiness",
+      "category": "action_entry",
+      "fine_severity": "major",
+      "fix_effort": "needs_source",
+      "check_ref": "offline.links.hidden_and_actionable_entry",
+      "params": {
+        "actions": [
+          "报名",
+          "投票",
+          "提交",
+          "扫码"
+        ],
+        "entry_types": [
+          "link",
+          "mini_program",
+          "vote",
+          "qr_code",
+          "menu_path"
+        ],
+        "check_destination_against_reference": true
+      },
+      "source_refs": [
+        "editorial-research-20261203",
+        "skill-xiumi-review"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.reference_notice_cross_check",
+      "revision": "1.0.0",
+      "statement": "对照本期正式通知、补充通知与已确认底稿核对资格、时间、票数与频次、名额、阶段、权重和入口。记录稿件和依据两处定位；有新旧口径冲突时请负责人确认经批准的版本，缺依据列为待核。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "fact",
+      "category": "notice_cross_check",
+      "fine_severity": "major",
+      "fix_effort": "needs_source",
+      "check_ref": "offline.fact.reference_notice_cross_check",
+      "params": {
+        "fields": [
+          "eligibility",
+          "time_window",
+          "vote_limits",
+          "vote_frequency",
+          "quota",
+          "stages",
+          "weights",
+          "entry"
+        ],
+        "require_versioned_reference": true
+      },
+      "source_refs": [
+        "editorial-research-20261203",
+        "skill-manuscript-audit"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.cover_and_author_metadata",
+      "revision": "1.0.0",
+      "statement": "对存在封面或作者字段的渠道核对实际封面、裁切版本、作者和发布账号。按渠道与组织确定必填范围，封面引用、素材可读取与裁切效果分别验收，署名缺省按账号约定处理。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "release_readiness",
+      "category": "cover_and_author",
+      "fine_severity": "minor",
+      "fix_effort": "needs_source",
+      "check_ref": "offline.meta.cover_and_author",
+      "params": {
+        "fields": [
+          "cover_url",
+          "cover_variants",
+          "author",
+          "account_name"
+        ],
+        "require_channel_configuration": true
+      },
+      "source_refs": [
+        "editorial-research-20261203"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.render_text_overlap",
+      "revision": "1.0.0",
+      "statement": "按实际行框和截图查相邻正文、标题、图注与浮层的文字遮盖，记录相交区域和可见性。正常装饰叠放按具体版式判断。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "render_visual",
+      "severity": "warning",
+      "dimension": "layout_visual",
+      "category": "text_overlap",
+      "fine_severity": "major",
+      "fix_effort": "local_edit",
+      "check_ref": "visual.render.text_overlap",
+      "params": {
+        "viewport_widths": [
+          320,
+          375,
+          390,
+          430,
+          1280
+        ],
+        "color_schemes": [
+          "light",
+          "dark"
+        ],
+        "exclude_decorative_overlap": true
+      },
+      "source_refs": [
+        "editorial-research-20261203"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.render_overflow_and_clipping",
+      "revision": "1.0.0",
+      "statement": "检查横向滚动、正文突出容器及内容裁剪，保留发生视口和裁片。可滚动容器、装饰溢出及有意封面裁切按用途判断。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "render_visual",
+      "severity": "warning",
+      "dimension": "layout_visual",
+      "category": "overflow_clipping",
+      "fine_severity": "major",
+      "fix_effort": "local_edit",
+      "check_ref": "visual.render.overflow_and_clipping",
+      "params": {
+        "viewport_widths": [
+          320,
+          375,
+          390,
+          430,
+          1280
+        ],
+        "color_schemes": [
+          "light",
+          "dark"
+        ],
+        "measure_horizontal_overflow": true,
+        "measure_text_clipping": true
+      },
+      "source_refs": [
+        "editorial-research-20261203"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.render_font_hierarchy",
+      "revision": "1.0.0",
+      "statement": "按标题、段落、图注、署名等角色比较实际字号及层级，同角色显著偏差进入复核，推荐尺寸取目标模板。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "render_visual",
+      "severity": "warning",
+      "dimension": "layout_visual",
+      "category": "font_hierarchy",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "visual.render.font_hierarchy",
+      "params": {
+        "viewport_widths": [
+          320,
+          375,
+          390,
+          430,
+          1280
+        ],
+        "color_schemes": [
+          "light",
+          "dark"
+        ],
+        "compare_by_role": true,
+        "use_template_thresholds": true
+      },
+      "source_refs": [
+        "editorial-research-20261203"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.render_images_and_qr",
+      "revision": "1.0.0",
+      "statement": "检查图片解码、拉伸和裁切，并对原图和实际显示尺寸的裁片尝试离线识别二维码。按本期材料核对用途，开放状态和真机可扫性另行验证。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "render_visual",
+      "severity": "warning",
+      "dimension": "layout_visual",
+      "category": "images_and_qr",
+      "fine_severity": "major",
+      "fix_effort": "local_edit",
+      "check_ref": "visual.render.images_and_qr",
+      "params": {
+        "viewport_widths": [
+          320,
+          375,
+          390,
+          430,
+          1280
+        ],
+        "color_schemes": [
+          "light",
+          "dark"
+        ],
+        "check_asset_decode": true,
+        "check_aspect_ratio": true,
+        "decode_qr_offline": true,
+        "qr_sample_sizes": [
+          "original",
+          "rendered"
+        ],
+        "retain_decoded_private_target": false
+      },
+      "source_refs": [
+        "editorial-research-20261203"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.render_whitespace_and_layout",
+      "revision": "1.0.0",
+      "statement": "结合块间距和画面检查异常空白带、空容器和卡片折叠，比较相邻宽度复现情况，区分有意留白和未加载素材。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "render_visual",
+      "severity": "warning",
+      "dimension": "layout_visual",
+      "category": "whitespace",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "visual.render.whitespace_and_layout",
+      "params": {
+        "viewport_widths": [
+          320,
+          375,
+          390,
+          430,
+          1280
+        ],
+        "color_schemes": [
+          "light",
+          "dark"
+        ],
+        "suspicious_blank_viewport_fraction": 0.6
+      },
+      "source_refs": [
+        "editorial-research-20261203"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.render_darkmode_assets_and_bg",
+      "revision": "1.0.0",
+      "statement": "按视口比较深浅色实际前景背景对比度，复核透明素材贴底后失见、粘连或二维码静区异常。以可用本地样片计算，素材缺失时记录证据缺口。",
+      "authority": "editorial_standard",
+      "status": "candidate",
+      "mode": "render_visual",
+      "severity": "warning",
+      "dimension": "layout_visual",
+      "category": "darkmode_assets",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "visual.render.darkmode_assets_and_bg",
+      "params": {
+        "viewport_widths": [
+          320,
+          375,
+          390,
+          430,
+          1280
+        ],
+        "color_schemes": [
+          "light",
+          "dark"
+        ],
+        "normal_text_min_contrast": 4.5,
+        "large_text_min_contrast": 3,
+        "check_transparent_assets": true
+      },
+      "source_refs": [
+        "editorial-research-20261203",
+        "wcag-22-contrast-minimum"
+      ],
+      "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    }
+  ],
+  "pending_questions": []
+}

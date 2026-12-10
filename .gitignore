@@ -1,0 +1,36 @@
+# Python build & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# Host-private runtime state, secrets, and local outputs (never commit!)
+.local/
+.env
+.env.*
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+cases/
+outputs/
+browser_profile/
+refresh_handles/
+
+# OS / IDE noise
+.DS_Store
+._*
+Thumbs.db
+.vscode/
+.idea/
