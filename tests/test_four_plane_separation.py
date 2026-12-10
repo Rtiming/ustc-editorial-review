@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 from editorial_review import cli
@@ -51,7 +52,8 @@ def test_four_plane_precedence_and_workspace_bind(tmp_path, monkeypatch, capsys)
     assert rc == 0
     out = json.loads(capsys.readouterr().out)
     assert out["bound"] is True
-    assert Path(out["config_file"]).stat().st_mode & 0o777 == 0o600
+    if sys.platform != "win32":  # Windows 无 POSIX 权限位
+        assert Path(out["config_file"]).stat().st_mode & 0o777 == 0o600
 
     assert resolve_workspace_dir() == ws_dir.resolve()
     assert resolve_rules_dir() == (ws_dir / "规范库").resolve()

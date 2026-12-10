@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import stat
+import sys
 from email.message import Message
 from html import escape
 from io import BytesIO
@@ -69,9 +70,10 @@ def test_wechat_snapshot_and_metadata(tmp_path: Path) -> None:
     assert bundle.source_kind == "wechat_mp_preview"
     assert bundle.raw_file is None
     root = Path(bundle.snapshot_dir)
-    assert stat.S_IMODE((root / "raw_sanitized.html").stat().st_mode) == 0o600
+    if sys.platform != "win32":  # Windows 无 POSIX 权限位
+        assert stat.S_IMODE((root / "raw_sanitized.html").stat().st_mode) == 0o600
     for path in root.iterdir():
-        assert find_secret_leaks(path.read_text(), [secret, share, uin]) == []
+        assert find_secret_leaks(path.read_text(encoding="utf-8"), [secret, share, uin]) == []
     doc = parse_snapshot(load_snapshot(root))
     assert find_secret_leaks(json.dumps(doc.to_dict(), ensure_ascii=False), [secret, share, uin]) == []
     assert doc.metadata.title_sources == {
@@ -101,7 +103,7 @@ def test_wechat_snapshot_and_metadata(tmp_path: Path) -> None:
     assert {"opacity:0", "same_foreground_background", "font-size:0"} <= hidden
     assert {"svg_link", "miniprogram", "vote", "raw_text_url", "read_more"} <= {link.kind for link in doc.links}
     assert doc.stats["hidden_link_count"] == 3
-    manifest = json.loads((root / "asset_manifest.json").read_text())
+    manifest = json.loads((root / "asset_manifest.json").read_text(encoding="utf-8"))
     assert all(key == value["url_hash"] for key, value in manifest.items())
 
 
@@ -128,13 +130,13 @@ def test_wechat_captcha_redirect_stops_before_request(tmp_path: Path, monkeypatc
     assert bundle.status == "verification_required"
     assert bundle.sanitized_file is None
     assert parse_snapshot(bundle).coverage["body"] == "unavailable"
-    assert "mock-secret-123" not in (Path(bundle.snapshot_dir) / "snapshot_meta.json").read_text()
+    assert "mock-secret-123" not in (Path(bundle.snapshot_dir) / "snapshot_meta.json").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("body", ["<p>环境异常，请完成验证</p>", '<script src="/mp/wappoc_appmsgcaptcha"></script>'])
 def test_wechat_verification_body(tmp_path: Path, body: str) -> None:
     raw = tmp_path / "captcha.html"
-    raw.write_text(body)
+    raw.write_text(body, encoding="utf-8")
     bundle = ingest_source("https://mp.weixin.qq.com/s/sample", tmp_path / "snapshot", from_html=str(raw))
     assert bundle.status == "verification_required"
     assert bundle.sanitized_file is None
@@ -173,7 +175,9 @@ def test_markdown_and_docx(tmp_path: Path) -> None:
     image = tmp_path / "illustration.png"
     Image.new("RGB", (11, 7), "blue").save(image)
     md = tmp_path / "draft.md"
-    md.write_text("# 活动新闻\n\n正文见[通知](https://example.org/a)。\n\n![题图](illustration.png)\n")
+    md.write_text(
+        "# 活动新闻\n\n正文见[通知](https://example.org/a)。\n\n![题图](illustration.png)\n", encoding="utf-8"
+    )
     plain = parse_snapshot(ingest_source(str(md), tmp_path / "md"))
     assert plain.metadata.title == "活动新闻"
     assert plain.full_text.splitlines() == ["活动新闻", "正文见通知。", "题图"]
@@ -217,7 +221,7 @@ def test_markdown_and_docx(tmp_path: Path) -> None:
 
 def test_xiumi_offline_html_with_json(tmp_path: Path) -> None:
     html = tmp_path / "preview.html"
-    html.write_text('<script>window.injectedData = {showInfo:{show_data_url:"show.json"}};</script>')
+    html.write_text('<script>window.injectedData = {showInfo:{show_data_url:"show.json"}};</script>', encoding="utf-8")
     src = tmp_path / "show.json"
     src.write_text(
         json.dumps(
@@ -230,7 +234,8 @@ def test_xiumi_offline_html_with_json(tmp_path: Path) -> None:
                 ],
             },
             ensure_ascii=False,
-        )
+        ),
+        encoding="utf-8",
     )
     doc = parse_snapshot(ingest_source(str(html), tmp_path / "snapshot", source_kind_hint="xiumi_preview"))
     assert doc.metadata.title == "秀米稿件"
@@ -244,7 +249,9 @@ def test_xiumi_encoded_preview_uses_compiled_layer_once(tmp_path: Path) -> None:
 
     metadata = quote(json.dumps({"show_data_url": "show.json.gz"}), safe="")
     preview = tmp_path / "preview.html"
-    preview.write_text(f'<script>injectedData.showInfo = JSON.parse(decodeURIComponent("{metadata}"));</script>')
+    preview.write_text(
+        f'<script>injectedData.showInfo = JSON.parse(decodeURIComponent("{metadata}"));</script>', encoding="utf-8"
+    )
     tree = {
         "title": "秀米成品",
         "cubes": [

@@ -46,6 +46,11 @@ class BrainLibraryBridge:
         try:
             proc = subprocess.Popen(
                 self.command,
+                env={
+                    **os.environ,
+                    "PYTHONIOENCODING": "utf-8",
+                    "PYTHONUTF8": "1",
+                },  # 本地 Python MCP 子进程在 Windows 上也用 UTF-8
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+import sys
 from pathlib import Path
 
 from editorial_review.cli import main as cli_main
@@ -170,7 +171,8 @@ def test_tempkey_isolation_and_verification_or_expired_stop(tmp_path: Path, monk
     handle_file = archive_dir / "refresh_handles" / f"{did}.json"
     assert handle_file.is_file()
     mode = stat.S_IMODE(os.stat(handle_file).st_mode)
-    assert mode == 0o600
+    if sys.platform != "win32":  # Windows 无 POSIX 权限位
+        assert mode == 0o600
     assert json.loads(handle_file.read_text(encoding="utf-8"))["is_temp_preview"] is True
 
     # 3. 刷新命中 TCaptcha（verification_required）立即停止且保留历史版本

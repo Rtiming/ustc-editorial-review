@@ -98,10 +98,12 @@ def create_profiles(root):
         if key != "p":
             rules.append(dict(rules[0], rule_id="org", statement=key))
         data = dict(row, extends=parents, rules=rules)
-        (root / row["path"]).write_text(json.dumps(data))
+        (root / row["path"]).write_text(json.dumps(data), encoding="utf-8")
         rows.append(row)
-    (root / "registry.json").write_text(json.dumps(dict(profiles=rows)))
-    (root / "profile.schema.json").write_text(json.dumps({"type": "object", "required": ["profile_id", "rules"]}))
+    (root / "registry.json").write_text(json.dumps(dict(profiles=rows)), encoding="utf-8")
+    (root / "profile.schema.json").write_text(
+        json.dumps({"type": "object", "required": ["profile_id", "rules"]}), encoding="utf-8"
+    )
 
 
 def test_loader_topology_conflicts_pins_and_schema(tmp_path):
@@ -118,17 +120,17 @@ def test_loader_topology_conflicts_pins_and_schema(tmp_path):
     )
     assert validate_rules(tmp_path) == []
     p = tmp_path / "p.json"
-    data = json.loads(p.read_text())
+    data = json.loads(p.read_text(encoding="utf-8"))
     data["extends"] = ["a@1"]
-    p.write_text(json.dumps(data))
+    p.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(ValueError, match="循环"):
         load_rule_bundle(tmp_path, ["a"])
     data["extends"] = ["p@2"]
-    p.write_text(json.dumps(data))
+    p.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(ValueError, match="未注册"):
         load_rule_bundle(tmp_path, ["a"])
     del data["rules"]
-    p.write_text(json.dumps(data))
+    p.write_text(json.dumps(data), encoding="utf-8")
     assert validate_rules(tmp_path)
 
 
@@ -218,7 +220,7 @@ def test_metadata_credentials_and_non_wechat(tmp_path):
         meta=DocumentMetadata(title="标" * 65, title_sources={"a": "旧", "b": "新"}, is_temp_preview=True),
     )
     path = tmp_path / "snapshot.html"
-    path.write_text("?uin=" + "synthetic-value")
+    path.write_text("?uin=" + "synthetic-value", encoding="utf-8")
     ctx.doc.sanitized_html_path = str(path)
     found, _ = registry.run(ctx)
     assert {
@@ -388,18 +390,21 @@ def test_reports_and_semantic_bridge(tmp_path):
     write_html_report(report, tmp_path / "desk.html")
     export_semantic_review_packet(ctx.doc, ctx.rule_bundle, [i], tmp_path / "packet.json")
     for p in tmp_path.iterdir():
-        assert secret not in p.read_text()
-    assert AuditReport.from_dict(json.loads((tmp_path / "audit.json").read_text())).issues[0].issue_id == "F-001"
-    sarif = json.loads((tmp_path / "sarif.json").read_text())
+        assert secret not in p.read_text(encoding="utf-8")
+    assert (
+        AuditReport.from_dict(json.loads((tmp_path / "audit.json").read_text(encoding="utf-8"))).issues[0].issue_id
+        == "F-001"
+    )
+    sarif = json.loads((tmp_path / "sarif.json").read_text(encoding="utf-8"))
     assert sarif["version"] == "2.1.0" and sarif["runs"][0]["results"][0]["partialFingerprints"]
-    assert "F-001" in (tmp_path / "sheet.md").read_text()
-    assert "</script><img" not in (tmp_path / "desk.html").read_text()
-    data = json.loads((tmp_path / "packet.json").read_text())
+    assert "F-001" in (tmp_path / "sheet.md").read_text(encoding="utf-8")
+    assert "</script><img" not in (tmp_path / "desk.html").read_text(encoding="utf-8")
+    data = json.loads((tmp_path / "packet.json").read_text(encoding="utf-8"))
     assert [r["rule_id"] for r in data["rules"]] == ["semantic.term"]
     raw = i.to_dict()
     raw["rule_id"] = "semantic.term"
     p = tmp_path / "semantic.json"
-    p.write_text(json.dumps({"doc_id": ctx.doc.doc_id, "issues": [raw]}))
+    p.write_text(json.dumps({"doc_id": ctx.doc.doc_id, "issues": [raw]}), encoding="utf-8")
     imported = import_semantic_findings(p)
     assert imported[0].executor == "semantic_llm" and imported[0].state == "suspected"
 
@@ -440,7 +445,7 @@ def test_pipeline_lazy_components_and_snapshot_reuse(tmp_path, monkeypatch):
 def test_real_markdown_pipeline_and_cli(tmp_path):
     pytest.importorskip("editorial_review.parse", exc_type=ImportError)
     src = tmp_path / "活动.md"
-    src.write_text("# 本期活动\n\n截止目前，共有10人报名。")
+    src.write_text("# 本期活动\n\n截止目前，共有10人报名。", encoding="utf-8")
     out = tmp_path / "first"
     assert main(["run", str(src), "--out", str(out), "--platform", "general_doc"]) == 0
     restored = tmp_path / "replay"
@@ -459,13 +464,13 @@ def test_real_markdown_pipeline_and_cli(tmp_path):
         == 0
     )
     for export in (out, restored):
-        d = json.loads((export / "audit_report.json").read_text())
+        d = json.loads((export / "audit_report.json").read_text(encoding="utf-8"))
         assert d["document_title"] == "本期活动" and d["coverage"]["mobile_layout"] == "not_applicable"
         assert d["summary"]["release_verdict"] == "incomplete"
         assert "platform_wechat_mp" not in [p["profile_id"] for p in d["profiles_applied"]]
         assert any(i["after"] == "截至目前" for i in d["issues"])
-    assert json.loads((out / "normalized_doc.json").read_text()) == json.loads(
-        (restored / "normalized_doc.json").read_text()
+    assert json.loads((out / "normalized_doc.json").read_text(encoding="utf-8")) == json.loads(
+        (restored / "normalized_doc.json").read_text(encoding="utf-8")
     )
 
 
@@ -482,10 +487,10 @@ def test_semantic_receipt_and_offline_redaction(tmp_path):
         "reviews": [{"rule_id": "semantic.fact", "status": "completed", "evidence": "核对本期通知第2段"}],
     }
     p = tmp_path / "review.json"
-    p.write_text(json.dumps(data))
+    p.write_text(json.dumps(data), encoding="utf-8")
     assert semantic_review(p, ctx.doc, ctx.rule_bundle) == ([], {"semantic.fact"})
     data["snapshot_sha256"] = "other"
-    p.write_text(json.dumps(data))
+    p.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(ValueError, match="快照"):
         semantic_review(p, ctx.doc, ctx.rule_bundle)
     secret = "synth" + "-token-marker"
