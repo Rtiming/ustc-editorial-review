@@ -222,16 +222,20 @@ class CheckedRedirect(HTTPRedirectHandler):
 
 
 def fetch(url: str, check: Callable[[str], None], *, limit: int = HTML_LIMIT) -> tuple[bytes, str, int, str]:
-    check(url)
-    # 微信静态 CDN（mmbiz.qpic.cn / res.wx.qq.com 等）在校园网常被调度至不可达 43.171.* 或被本机代理断开，
-    # 优先通过 TLS 严格验真的官方 IPv4 直连拉取，失败后再回退标准 urllib。
+    # 微信静态 CDN（mmbiz.qpic.cn / res.wx.qq.com 等）在校园网常被调度至不可达 43.171.*，
+    # 或在代理 Fake-IP 模式下被系统 DNS 解析到 198.18.0.0/15；优先通过白名单内严格验真的公网 IPv4 拉取。
     from .cdn_resolver import fetch_wechat_cdn_direct, is_wechat_static_cdn_url
 
     if is_wechat_static_cdn_url(url):
+        if check is check_public_url:
+            check_web_url(url)
+        else:
+            check(url)
         try:
             return fetch_wechat_cdn_direct(url, limit=limit, timeout=_TIMEOUT)
         except Exception:
             pass
+    check(url)
     request = Request(
         url,
         headers={
@@ -303,6 +307,9 @@ class AssetStore:
         return None
 
     def persist(self, ref: AssetRef, data: bytes, mime: str, secrets: Iterable[str] = ()) -> AssetRef:
+        mime = mime.strip().lower()
+        if mime == "image/jpg":
+            mime = "image/jpeg"
         if ref.kind == "font" and mime in {"application/octet-stream", "binary/octet-stream", ""}:
             sniffed = self._sniff_font_mime(data)
             if sniffed:
@@ -412,8 +419,9 @@ class AssetStore:
                     ref.extra["error_type"] = "HostCircuitOpen"
                     ref.extra["root_error"] = tripped_err
                     return []
-            attempts = 2 if ref.kind == "stylesheet" else 1
+            attempts = 2 if ref.kind in {"stylesheet", "image", "cover"} else 1
             last_exc: Exception | None = None
+            fetched: tuple[bytes, str, str] | None = None
             for attempt in range(attempts):
                 try:
                     parts = urlsplit(url)
@@ -435,10 +443,20 @@ class AssetStore:
                         data, mime = path.read_bytes(), guess_type(path.name)[0] or ""
                     else:
                         return []
-                    if host:
-                        with host_lock:
-                            host_successes[host] = host_successes.get(host, 0) + 1
-                            host_failures[host] = 0
+                    fetched = (data, mime, final_url)
+                    break
+                except Exception as exc:
+                    last_exc = exc
+                    if attempt + 1 < attempts and isinstance(exc, OSError):
+                        continue
+                    break
+            if fetched is not None:
+                data, mime, final_url = fetched
+                if host:
+                    with host_lock:
+                        host_successes[host] = host_successes.get(host, 0) + 1
+                        host_failures[host] = 0
+                try:
                     self.persist(ref, data, mime, set(secrets) | url_secrets(url) | url_secrets(final_url))
                     if mime == "text/css":
                         ref.extra["base_url"] = scrub_text(safe_url(final_url), secrets)
@@ -447,8 +465,6 @@ class AssetStore:
                     return []
                 except Exception as exc:
                     last_exc = exc
-                    if attempt + 1 < attempts and isinstance(exc, OSError):
-                        continue
             # 仅当某域名全程零成功且连续失败达阈值时熔断（防止偶发抖动误伤可达的样式表 CDN）。
             ref.status = "failed"
             ref.extra["error_type"] = type(last_exc).__name__ if last_exc else "UnknownError"

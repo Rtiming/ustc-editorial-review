@@ -572,3 +572,180 @@ def test_playwright_negative_margin_box_occlusion_and_nested_dedup(tmp_path: Pat
     # 嵌套同文本裁剪容器去重后仅保留 1 条
     clipped = [c for c in cell.probes["clipped_elements"] if "嵌套重复裁剪标题" in c["text"]]
     assert len(clipped) == 1
+
+
+def test_cdn_resolver_cert_hostname_and_no_sni_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    """验证无 SNI 回退时的 RFC 6125 证书校验、多桶轮询、并发防惊群与短失败缓存。"""
+    import ssl
+    from concurrent.futures import ThreadPoolExecutor
+
+    from editorial_review.ingest import cdn_resolver as cr
+
+    # 1. RFC 6125 通配符与精确匹配边界
+    assert cr._dnsname_matches("*.qpic.cn", "mmbiz.qpic.cn")
+    assert cr._dnsname_matches("mmbiz.qpic.cn", "MMBIZ.QPIC.CN")
+    assert not cr._dnsname_matches("*.qpic.cn", "qpic.cn")
+    assert not cr._dnsname_matches("*.qpic.cn", "a.b.qpic.cn")
+    assert not cr._dnsname_matches("*.cn", "qpic.cn")
+
+    good_cert = {"subjectAltName": (("DNS", "weixin.qq.com"), ("DNS", "*.qpic.cn"))}
+    bad_cert = {"subjectAltName": (("DNS", "*.example.org"),)}
+    cr._verify_no_sni_cert(good_cert, "mmbiz.qpic.cn")
+    cr._verify_no_sni_cert(good_cert, "mmbiz.qlogo.cn")
+    with pytest.raises(ssl.SSLCertVerificationError):
+        cr._verify_no_sni_cert(bad_cert, "mmbiz.qpic.cn")
+    with pytest.raises(ssl.SSLCertVerificationError):
+        cr._verify_no_sni_cert(bad_cert, "mmbiz.qlogo.cn")
+
+    # 2. 多桶轮询不因字符串排序饿死 223.* 等网段
+    selected = cr._select_diverse_candidates(
+        [["103.1.1.1", "103.1.1.2", "103.1.1.3"], ["223.247.121.114", "223.247.121.115"], ["61.54.94.113"]],
+        limit=4,
+    )
+    assert selected == ["103.1.1.1", "223.247.121.114", "61.54.94.113", "103.1.1.2"]
+
+    # 3. 系统 DNS 给 2 个失效 IP 时仍继续查 DoH，并在 SNI 全超时后自动切到无 SNI 验真模式；多线程并发只解析一次
+    cr._VERIFIED_ENDPOINT_CACHE.clear()
+    doh_calls = 0
+
+    def fake_sys_ips(host: str) -> list[str]:
+        return ["198.51.100.1", "198.51.100.2"]
+
+    def fake_doh_buckets(host: str) -> list[list[str]]:
+        nonlocal doh_calls
+        doh_calls += 1
+        return [["203.0.113.10"], ["203.0.113.20"]]
+
+    def fake_probe(host: str, ip: str, timeout: float = 2.5, *, use_sni: bool = True):
+        if use_sni:
+            return None  # 模拟本机 TUN 代理嗅探 SNI 覆写到黑洞
+        if ip == "203.0.113.20":
+            return (0.05, cr._VerifiedEndpoint(ip=ip, use_sni=False))
+        return None
+
+    monkeypatch.setattr(cr, "_collect_system_ips", fake_sys_ips)
+    monkeypatch.setattr(cr, "_collect_doh_ip_buckets", fake_doh_buckets)
+    monkeypatch.setattr(cr, "_probe_tls_ip", fake_probe)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda _: cr._resolve_verified_cdn_endpoints("mmbiz.qpic.cn"), range(4)))
+
+    assert doh_calls == 1
+    assert all(r == [cr._VerifiedEndpoint(ip="203.0.113.20", use_sni=False)] for r in results)
+    assert cr.resolve_verified_cdn_ips("mmbiz.qpic.cn") == ["203.0.113.20"]
+
+    # 4. 全部探测失败时仅短缓存（_EMPTY_CACHE_TTL_SECONDS），过期后能自动恢复
+    cr._VERIFIED_ENDPOINT_CACHE.clear()
+    monkeypatch.setattr(cr, "_probe_tls_ip", lambda *a, **kw: None)
+    assert cr._resolve_verified_cdn_endpoints("res.wx.qq.com") == []
+    ts, cached_empty = cr._VERIFIED_ENDPOINT_CACHE["res.wx.qq.com"]
+    assert cached_empty == []
+    cr._VERIFIED_ENDPOINT_CACHE["res.wx.qq.com"] = (ts - cr._EMPTY_CACHE_TTL_SECONDS - 1.0, [])
+    monkeypatch.setattr(
+        cr, "_probe_tls_ip", lambda h, ip, timeout=2.5, *, use_sni=True: (0.02, cr._VerifiedEndpoint(ip, use_sni))
+    )
+    assert cr.resolve_verified_cdn_ips("res.wx.qq.com") != []
+
+
+def test_fetch_wechat_cdn_survives_fake_ip_dns_and_accepts_image_jpg(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Fake-IP（198.18.0.0/15）下白名单微信 CDN 仍走直连，非白名单域名仍被 check_public_url 拦截。"""
+    import socket
+
+    from PIL import Image
+
+    from editorial_review.ingest import cdn_resolver as cr
+
+    def fake_getaddrinfo(host, port, *args, **kwargs):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("198.18.0.5", 443))]
+
+    monkeypatch.setattr(base.socket, "getaddrinfo", fake_getaddrinfo)
+    monkeypatch.setattr(
+        cr,
+        "fetch_wechat_cdn_direct",
+        lambda url, *, limit, timeout=10.0: (b"ok-bytes", "image/jpeg", 200, url),
+    )
+
+    data, mime, status, _ = base.fetch("https://mmbiz.qpic.cn/demo/640", base.check_public_url, limit=1024)
+    assert (data, mime, status) == (b"ok-bytes", "image/jpeg", 200)
+
+    with pytest.raises(ValueError, match="公网地址"):
+        base.fetch("https://example.org/demo.png", base.check_public_url, limit=1024)
+
+    # image/jpg 归并至 image/jpeg
+    jpg_buf = BytesIO()
+    Image.new("RGB", (8, 8), "green").save(jpg_buf, "JPEG")
+    from editorial_review.models import AssetRef
+
+    ref = AssetRef("ajpg1", "image", "https://mmbiz.qpic.cn/a.jpg", "2" * 64)
+    saved = base.AssetStore(tmp_path).persist(ref, jpg_buf.getvalue(), "image/jpg")
+    assert saved.status == "downloaded"
+    assert saved.mime_type == "image/jpeg"
+
+
+def test_cdn_resolver_redirect_and_stale_cache_refresh(monkeypatch: pytest.MonkeyPatch) -> None:
+    """验证 302 站内白名单跳转、越界跳转拦截及缓存节点失效后的自动刷新重试。"""
+    from editorial_review.ingest import cdn_resolver as cr
+
+    class FakeResp:
+        def __init__(self, status: int, headers: dict[str, str], body: bytes) -> None:
+            self.status = status
+            self._headers = {k.lower(): v for k, v in headers.items()}
+            self._body = body
+
+        def getheader(self, name: str, default: str | None = None) -> str | None:
+            return self._headers.get(name.lower(), default)
+
+        def read(self, n: int = -1) -> bytes:
+            return self._body if n < 0 else self._body[:n]
+
+    calls: list[tuple[str, bool, str]] = []
+
+    class FakeConn:
+        def __init__(self, target_ip: str, sni_host: str, *, use_sni: bool = True, timeout: float, context) -> None:
+            self.target_ip = target_ip
+            self.sni_host = sni_host
+            self.use_sni = use_sni
+            self.path = ""
+
+        def request(self, method: str, path: str, headers: dict[str, str] | None = None) -> None:
+            self.path = path
+            calls.append((self.target_ip, self.use_sni, path))
+            if self.target_ip == "203.0.113.1":
+                raise TimeoutError("stale node")
+
+        def getresponse(self) -> FakeResp:
+            if self.path == "/redir":
+                return FakeResp(302, {"Location": "https://mmbiz.qpic.cn/final"}, b"")
+            if self.path == "/bad-redir":
+                return FakeResp(302, {"Location": "https://example.org/evil"}, b"")
+            return FakeResp(200, {"Content-Type": "image/png", "Content-Length": "4"}, b"PNG!")
+
+        def close(self) -> None:
+            pass
+
+    cr._VERIFIED_ENDPOINT_CACHE.clear()
+    cr._VERIFIED_ENDPOINT_CACHE["mmbiz.qpic.cn"] = (
+        cr.time.monotonic(),
+        [cr._VerifiedEndpoint("203.0.113.1", use_sni=True)],
+    )
+
+    def fake_resolve(host: str, *, force_refresh: bool = False):
+        if force_refresh:
+            eps = [cr._VerifiedEndpoint("203.0.113.2", use_sni=False)]
+            cr._VERIFIED_ENDPOINT_CACHE[host] = (cr.time.monotonic(), eps)
+            return eps
+        return list(cr._VERIFIED_ENDPOINT_CACHE[host][1])
+
+    monkeypatch.setattr(cr, "_PinnedHTTPSConnection", FakeConn)
+    monkeypatch.setattr(cr, "_resolve_verified_cdn_endpoints", fake_resolve)
+
+    data, ct, status, final_url = cr.fetch_wechat_cdn_direct("https://mmbiz.qpic.cn/redir", limit=1024)
+    assert (data, ct, status, final_url) == (b"PNG!", "image/png", 200, "https://mmbiz.qpic.cn/final")
+    assert ("203.0.113.1", True, "/redir") in calls
+    assert ("203.0.113.2", False, "/redir") in calls
+    assert ("203.0.113.2", False, "/final") in calls
+
+    with pytest.raises(OSError, match="白名单"):
+        cr.fetch_wechat_cdn_direct("https://mmbiz.qpic.cn/bad-redir", limit=1024)
