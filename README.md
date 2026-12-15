@@ -1,8 +1,15 @@
 # ustc-editorial-review
 
+中文 | [English](README.en.md)
+
+[![CI](https://github.com/Rtiming/ustc-editorial-review/actions/workflows/ci.yml/badge.svg)](https://github.com/Rtiming/ustc-editorial-review/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/badge/version-2.4.0-orange.svg)](CHANGELOG.md)
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+
 面向高校团学新媒体的推文与新闻稿发布前预审工具。输入微信公众号预览链接、秀米链接、Word或Markdown稿件，输出按P0—P3分级、带原图红框圈注的审稿报告。
 
-它是发稿前的自查助手，不替代“三审三校”：没有人工签发回执时，报告只给出“内容质量结论”，不会判定“可以发布”。
+适合学生会、社团、团委等新媒体运营同学和审稿老师在发稿前自查。它是自查助手，不替代“三审三校”：没有人工签发回执时，报告只给出“内容质量结论”，不会判定“可以发布”。
 
 本项目为个人开源项目，不代表中国科学技术大学或任何团学组织的官方立场；随包规范库的口径以各单位现行正式文件为准。
 
@@ -99,6 +106,10 @@ make lint       # ruff check + format --check
 ```
 
 用自己的规范库跑同一套测试：`EDITORIAL_RULES_DIR=/path/to/规范库 make test`。维护者从业务规范库更新公开基线：`make baseline RULES_SOURCE=/path/to/规范库`，脚本会脱敏来源字段，发现本机路径或私人记录就拒绝导出。
+
+## 项目状态
+
+2.4.0版（2026年12月15日），2.3.0起公开。CI在Linux、macOS、Windows三个系统上跑全量测试。随包规范库以中国科大的口径为主，其他学校可以用组织专项模板维护自己的规则。更新记录见[CHANGELOG.md](CHANGELOG.md)，参与方式见[CONTRIBUTING.md](CONTRIBUTING.md)，安全问题见[SECURITY.md](SECURITY.md)。
 
 ## 许可
 
