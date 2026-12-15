@@ -1,6 +1,6 @@
 """团学推文与多渠道新闻稿模块化审核引擎。"""
 
-__version__ = "2.3.0"
+__version__ = "2.4.0"
 
 from .models import (
     AssetRef,
