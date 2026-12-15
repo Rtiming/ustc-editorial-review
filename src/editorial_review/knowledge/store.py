@@ -330,7 +330,8 @@ class EntityKnowledgeBase:
                 is_regex = bool(rule.get("is_regex"))
                 regex = re.compile(pat) if is_regex else re.compile(re.escape(pat))
                 for block in doc.blocks:
-                    if block.role in ("code", "quote") or block.extra.get("is_code"):
+                    # 微信/秀米常以 blockquote 作为重点导语或卡片容器，仅跳过代码块。
+                    if block.role == "code" or block.extra.get("is_code"):
                         continue
                     text = block.text
                     for m in regex.finditer(text):

@@ -6,7 +6,7 @@
   "layer": "common",
   "status": "active",
   "extends": [
-    "common_editorial@1.1.0"
+    "common_editorial@1.2.0"
   ],
   "scope": {
     "platforms": [

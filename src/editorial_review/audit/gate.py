@@ -31,9 +31,43 @@ def merge_issues(issues):
     return merged
 
 
+def _absorb_subsumed_preflight_issues(issues):
+    """当深度语义审校已对同一引文给出更严重的升级结论时，折叠同位置的离线疑似初筛项，避免重复提醒。"""
+    preflight_categories = {"anonymous_direct_quote"}
+    semantic_high = [
+        item
+        for item in issues
+        if item.executor == "semantic_llm" and item.severity in ("blocker", "major") and item.location.quote
+    ]
+    if not semantic_high:
+        return issues
+    kept = []
+    for item in issues:
+        if item.executor != "semantic_llm" and item.category in preflight_categories and item.state == "suspected":
+            q = item.location.quote or ""
+            matched_sem = next(
+                (
+                    sem
+                    for sem in semantic_high
+                    if sem.location.block_id == item.location.block_id
+                    and q
+                    and (q in sem.location.quote or sem.location.quote in q)
+                ),
+                None,
+            )
+            if matched_sem is not None:
+                subsumed = list(matched_sem.evidence.get("subsumed_preflight_rules") or [])
+                if item.rule_ref not in subsumed:
+                    subsumed.append(item.rule_ref)
+                matched_sem.evidence = {**matched_sem.evidence, "subsumed_preflight_rules": subsumed}
+                continue
+        kept.append(item)
+    return kept
+
+
 def build_report(ctx, issues, unverified, *, semantic_completed=()):
     doc, bundle = ctx.doc, ctx.rule_bundle
-    issues = merge_issues(issues)
+    issues = merge_issues(_absorb_subsumed_preflight_issues(issues))
     unknown = list(unverified)
     if doc.coverage.get("body") in ("partial", "unavailable"):
         unknown.append(

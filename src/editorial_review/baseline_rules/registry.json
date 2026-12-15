@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "title": "团学推文与新闻稿审核规范库",
-  "revision": "0.3.0",
-  "updated_on": "2026-12-04",
+  "revision": "0.4.0",
+  "updated_on": "2026-12-15",
   "schema_path": "profile.schema.json",
   "knowledge_bases": [
     {
@@ -32,7 +32,7 @@
       "profile_id": "common_editorial",
       "title": "团学推文与一般新闻稿通用审核规则",
       "layer": "common",
-      "revision": "1.1.0",
+      "revision": "1.2.0",
       "status": "active",
       "path": "profiles/common_editorial.json"
     },
@@ -48,7 +48,7 @@
       "profile_id": "org_ustc_yzjt",
       "title": "中国科大研究生支教团推文与新闻稿审核专项",
       "layer": "organization",
-      "revision": "1.0.0",
+      "revision": "1.1.0",
       "status": "active",
       "path": "profiles/org_ustc_yzjt.json"
     },

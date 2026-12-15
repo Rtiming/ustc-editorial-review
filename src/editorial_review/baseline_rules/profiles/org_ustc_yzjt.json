@@ -2,11 +2,11 @@
   "schema_version": 2,
   "profile_id": "org_ustc_yzjt",
   "title": "中国科大研究生支教团推文与新闻稿审核专项",
-  "revision": "1.0.0",
+  "revision": "1.1.0",
   "layer": "organization",
   "status": "active",
   "extends": [
-    "common_editorial@1.1.0",
+    "common_editorial@1.2.0",
     "ustc_campus_media@1.1.0",
     "platform_wechat_mp@1.2.0"
   ],
@@ -300,8 +300,8 @@
     },
     {
       "rule_id": "org.ustc_yzjt.place_and_assignment",
-      "revision": "1.0.0",
-      "statement": "给服务地名称标注适用届次，区分计划、正式派驻、调研和社会实践。海原、六枝、皮山的行政区划及简写依发生时点复核。第28届公开去向和第29届团队计划可作来源线索，个人去向依分队与确认材料，皮山实践经历按实践报道核对。涉及青海循化、甘肃榆中等沿革信息时注明统计时点。",
+      "revision": "1.1.0",
+      "statement": "给服务地名称标注适用届次，区分计划、正式派驻、调研和社会实践。海原、六枝、皮山的行政区划及简写依发生时点复核。当已完整列出该届全部服务地（如第28、29届的宁夏海原与贵州六枝两地）时，不得再加“等地”造成范围虚扩。第28届公开去向和第29届团队计划可作来源线索，个人去向依分队与确认材料，皮山实践经历按实践报道核对。涉及青海循化、甘肃榆中等沿革信息时注明统计时点。",
       "authority": "organization_rule",
       "status": "confirmed",
       "mode": "semantic_llm",
@@ -349,6 +349,22 @@
             "贵州六枝"
           ]
         },
+        "location_aliases": {
+          "宁夏海原": [
+            "宁夏中卫市海原县",
+            "宁夏海原",
+            "海原县",
+            "海原"
+          ],
+          "贵州六枝": [
+            "贵州省六盘水市六枝特区",
+            "贵州六枝特区",
+            "贵州六枝",
+            "六枝特区",
+            "六枝"
+          ]
+        },
+        "exhaustive_locations_forbid_dengdi": true,
         "cohort_location_status": {
           "28": "历史公开报道",
           "29": "团队计划待随派遣回读"
@@ -370,16 +386,16 @@
       ],
       "confirmation": {
         "by": "第29届招募通知与组织确认记录",
-        "at": "2026-12-03",
-        "note": "核对培训、派遣与服务关系及已确认的个案用法。地名简称、全队去向沿革仅供复核。"
+        "at": "2026-12-15",
+        "note": "核对培训、派遣与服务关系；明确第28、29届已列尽宁夏海原、贵州六枝两地时不得误加“等地”。"
       },
       "valid_from": null,
       "valid_until": null
     },
     {
       "rule_id": "org.ustc_yzjt.training_and_service_stage",
-      "revision": "1.0.0",
-      "statement": "按本届批准材料分别使用“报名”“入选”“培训”“计划赴”“已赴”“完成服务”。2026年第29届按在训阶段核稿，2027年派遣按研支团实际安排更新。已通过考核或取得服务证书时保留对应凭证。",
+      "revision": "1.1.0",
+      "statement": "按本届批准材料分别使用“报名”“入选”“培训”“计划赴”“已赴”“完成服务”。2026年第29届按在训阶段核稿，2027年暑期派遣按研支团实际安排更新；在训期间稿件不得写为近期“接下来将奔赴……”而漏写“计划赴/明年暑期”，亦不得将在附中听课观摩或单次校园科普志愿活动误写为已向附中学生正式授课或“传授知识”。已通过考核或取得服务证书时保留对应凭证。",
       "authority": "organization_rule",
       "status": "confirmed",
       "mode": "semantic_llm",
@@ -404,6 +420,16 @@
           "state": "培训"
         },
         "planned_dispatch_year": 2027,
+        "in_training_activities": [
+          "听课观摩",
+          "试讲培训",
+          "急救培训",
+          "校园科普志愿"
+        ],
+        "not_yet_occurred_at_training_stage": [
+          "正式赴服务地派驻",
+          "在附中正式担任任课教师传授课程知识"
+        ],
         "require_current_evidence": [
           "具体分队",
           "正式派遣",
@@ -418,8 +444,8 @@
       ],
       "confirmation": {
         "by": "第29届校团委招募通知与培训记录",
-        "at": "2026-12-03",
-        "note": "核对通知¶18—38与应急救护培训记录。"
+        "at": "2026-12-15",
+        "note": "核对通知¶18—38与应急救护培训记录，补充在训阶段与正式授课/派遣的事实边界。"
       },
       "valid_from": null,
       "valid_until": null

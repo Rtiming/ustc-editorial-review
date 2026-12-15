@@ -25,6 +25,7 @@ CHECK_REFS = {
     "offline.text.typos_and_punctuation",
     "offline.text.readability_and_length",
     "offline.text.journal_and_citation_style",
+    "offline.text.direct_quote_and_prose",
     "offline.dict.political_and_sensitive_guard",
     "offline.dict.student_club_names",
     "offline.dict.ustc_names_and_terms",

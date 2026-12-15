@@ -111,11 +111,21 @@ def semantic_review(path, doc, bundle):
             raise ValueError(f"外部意见引用未激活的语义规则 {i.rule_id}")
         r = active[i.rule_id]
         i.rule_status, i.rule_ref, i.dimension = r.status, r.rule_ref, r.dimension
-        if i.location.quote and not any(
-            i.location.quote in b.text and (not i.location.block_id or b.block_id == i.location.block_id)
-            for b in doc.blocks
-        ):
-            raise ValueError("语义意见原文摘录与目标块不符")
+        if i.location.quote:
+            in_blocks = any(
+                i.location.quote in b.text and (not i.location.block_id or b.block_id == i.location.block_id)
+                for b in doc.blocks
+            )
+            in_metadata = (
+                not i.location.block_id
+                and i.location.area in ("title", "metadata")
+                and any(
+                    i.location.quote in str(val or "")
+                    for val in (doc.metadata.title, doc.metadata.digest, doc.metadata.author)
+                )
+            )
+            if not (in_blocks or in_metadata):
+                raise ValueError("语义意见原文摘录与目标块不符")
     # 发现问题和完成整条规则的审查是两种证据；只有绑定版本的逐条回执才关闭待核项。
     complete = set()
     if isinstance(raw, dict) and raw.get("snapshot_sha256") and raw.get("doc_id") == doc.doc_id:

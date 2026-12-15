@@ -150,6 +150,7 @@ def make_issue(
     after=None,
     anchor=None,
     severity=None,
+    dimension=None,
     **kwargs,
 ):
     loc = location or IssueLocation(area="body" if block else "metadata")
@@ -185,7 +186,7 @@ def make_issue(
     return AuditIssue(
         "",
         make_fingerprint(ctx.doc.doc_id, rule.rule_id, category, anchor),
-        rule.dimension,
+        dimension or rule.dimension,
         category,
         rule.rule_id,
         rule.rule_ref,

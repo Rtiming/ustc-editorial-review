@@ -116,7 +116,12 @@ def credits(ctx, r):
     m = ctx.doc.metadata
     footer = "\n".join(b.text for b in ctx.doc.blocks[-8:])
     labels = r.params.get("required_labels", [])
-    present = set(m.footer_credits) | set(re.findall(r"(编辑|校对|校审|终审|审核|文案|摄影|排版)\s*[：:丨|]", footer))
+    present = set(m.footer_credits) | set(
+        re.findall(
+            r"(编辑|校对|校审|审校|审阅|初审|复审|终审|审核|责编|文案|图文|文字|图片|摄影|排版|美编|供稿)\s*[：:丨|｜]",
+            footer,
+        )
+    )
     missing = [k for k in labels if k not in present]
     issues = []
     if missing or not present:

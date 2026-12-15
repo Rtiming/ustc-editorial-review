@@ -6,7 +6,7 @@
   "layer": "organization",
   "status": "template",
   "extends": [
-    "common_editorial@1.1.0",
+    "common_editorial@1.2.0",
     "ustc_campus_media@1.1.0",
     "platform_wechat_mp@1.2.0"
   ],

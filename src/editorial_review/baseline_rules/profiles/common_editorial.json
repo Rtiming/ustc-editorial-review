@@ -2,7 +2,7 @@
   "schema_version": 2,
   "profile_id": "common_editorial",
   "title": "团学推文与一般新闻稿通用审核规则",
-  "revision": "1.1.0",
+  "revision": "1.2.0",
   "layer": "common",
   "status": "active",
   "extends": [],
@@ -192,19 +192,25 @@
     },
     {
       "rule_id": "editorial.speech_and_internal_boundary",
-      "revision": "1.1.0",
-      "statement": "会议讲话与多人发言须忠实保留原意与语气强度，不把建议写成指令、不虚构直接引语、不将多方观点笼统归给“代表们”；区分内部交流与公开报道，不暴露不宜公开的内部评估或敏感背景。",
+      "revision": "1.2.0",
+      "statement": "会议讲话、人物访谈与现场反响须忠实保留原意与语气强度，不把建议写成指令、不虚构直接引语、不将事后概括或AI生成的书面排比套话套上双引号冒充“一位/某位同学/老师”原话；引用匿名或泛称发言须交叉核对说话人身份、发生时间与事实前提是否成立，存在事实矛盾或明显虚构特征按严重事实错误处置；区分内部交流与公开报道，不暴露不宜公开的内部评估或敏感背景。",
       "authority": "editorial_standard",
       "status": "confirmed",
       "mode": "semantic_llm",
       "severity": "warning",
       "check_ref": "semantic.fact.speech_and_disclosure",
+      "params": {
+        "verify_anonymous_direct_quotes": true,
+        "escalate_factual_contradiction_to": "major"
+      },
       "source_refs": [
-        "skill-event-news"
+        "skill-event-news",
+        "skill-manuscript-audit"
       ],
       "confirmation": {
         "by": "既有审校方法文档",
-        "at": "2026-12-02"
+        "at": "2026-12-15",
+        "note": "强化对匿名直接引语的事实前提交叉验伪与AI腔套话排查，存在事实矛盾时直接定为发前必改。"
       },
       "valid_from": null,
       "valid_until": null,
@@ -772,6 +778,74 @@
         "wcag-22-contrast-minimum"
       ],
       "confirmation": null,
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.direct_quote_and_prose_screen",
+      "revision": "1.0.0",
+      "statement": "离线初筛易出现事实或表达硬伤的文本模式：检出无具名出处的匿名或泛称直接引语（如“……”一位/一名/某位……说道/表示），提示核验原始采访记录、说话人事实前提与AI生成套话特征；检出声称数目与冒号后实列项数明显不符的逻辑差错。",
+      "authority": "editorial_standard",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "fact",
+      "category": "direct_quote_and_prose",
+      "fine_severity": "minor",
+      "fix_effort": "needs_source",
+      "check_ref": "offline.text.direct_quote_and_prose",
+      "params": {
+        "check_anonymous_direct_quotes": true,
+        "check_enumerated_counts": true
+      },
+      "source_refs": [
+        "skill-event-news",
+        "skill-manuscript-audit"
+      ],
+      "confirmation": {
+        "by": "既有审校方法文档",
+        "at": "2026-12-15",
+        "note": "对匿名直接引语与列举数目不符执行确定性离线初筛，并向语义审校提供高风险线索。"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "editorial.semantic_logic_science_and_prose",
+      "revision": "1.0.0",
+      "statement": "逐段深度核查正文语义逻辑、语言质量与专业/科普事实准确性：排查动宾与主谓搭配语病、前后文时间/因果/主语逻辑冲突、已穷尽全部列举对象却误加“等/等地”、声称数目与列举项数或并列结构失衡、正文与紧邻配图/图注衔接缺失、科普与学科实验原理写反或概念不严谨，以及外标题、内页副标题、摘要与正文活动全称不一致和空洞失真的AI套话。",
+      "authority": "editorial_standard",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "warning",
+      "dimension": "fact",
+      "category": "semantic_logic_science_prose",
+      "fine_severity": "major",
+      "fix_effort": "local_edit",
+      "check_ref": "semantic.fact.logic_science_and_prose",
+      "params": {
+        "required": true,
+        "check_axes": [
+          "scientific_and_domain_accuracy",
+          "timeline_and_causal_logic",
+          "exhaustive_list_and_dengdi",
+          "count_and_parallelism",
+          "grammar_and_collocation",
+          "text_caption_cohesion",
+          "title_subtitle_digest_consistency",
+          "ai_cliche_and_fabricated_elevation"
+        ]
+      },
+      "source_refs": [
+        "skill-event-news",
+        "skill-manuscript-audit",
+        "editorial-research-20261203"
+      ],
+      "confirmation": {
+        "by": "既有审校方法文档",
+        "at": "2026-12-15",
+        "note": "将科普准确性、语义逻辑、列举完备性、语病搭配与图文衔接设为独立语义审校规则。"
+      },
       "valid_from": null,
       "valid_until": null
     }

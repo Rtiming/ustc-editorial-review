@@ -1,3 +1,4 @@
+import itertools
 import json
 import re
 from pathlib import Path
@@ -5,6 +6,7 @@ from pathlib import Path
 from ..knowledge import EntityKnowledgeBase
 from ..paths import resolve_kb_path, resolve_rules_dir
 from .base import make_issue, registry
+from .fact_logic_checks import publication_year
 from .text_checks import editable_blocks, emit
 
 
@@ -370,6 +372,69 @@ def org(ctx, r):
     return configured(ctx, r), []
 
 
+_DEFAULT_YZJT_COHORT_LOCATIONS: dict[str, list[str]] = {
+    "28": ["宁夏海原", "贵州六枝"],
+    "29": ["宁夏海原", "贵州六枝"],
+}
+_DEFAULT_YZJT_LOCATION_ALIASES: dict[str, list[str]] = {
+    "宁夏海原": ["宁夏中卫市海原县", "宁夏海原", "海原县", "海原"],
+    "贵州六枝": ["贵州省六盘水市六枝特区", "贵州六枝特区", "贵州六枝", "六枝特区", "六枝"],
+}
+_HISTORICAL_PLACE_GUARD_RE = re.compile(r"历届|往届|先后|累计|多届|曾赴|曾派驻|多年来|青海|循化|甘肃|榆中|新疆|皮山")
+
+
+def _yzjt_bundle_facts(ctx, r, *, general: bool) -> dict:
+    """从激活的规则包汇总研支团服务地清单与在训阶段参数（独立单测时使用内置基线）。"""
+    cohort_locs: dict[str, list[str]] = {}
+    aliases: dict[str, list[str]] = dict(_DEFAULT_YZJT_LOCATION_ALIASES)
+    forbid_dengdi = False
+    stage_snapshot: dict | None = None
+    planned_dispatch_year: int | None = None
+    stage_cohort: str | None = None
+
+    for item in ctx.rule_bundle.rules:
+        params = item.params or {}
+        if isinstance(params.get("reported_locations_by_cohort"), dict):
+            for k, v in params["reported_locations_by_cohort"].items():
+                if isinstance(v, list) and v:
+                    cohort_locs[str(k)] = [str(x) for x in v]
+        if isinstance(params.get("location_aliases"), dict):
+            for k, v in params["location_aliases"].items():
+                if isinstance(v, list) and v:
+                    aliases[str(k)] = [str(x) for x in v]
+        if params.get("exhaustive_locations_forbid_dengdi"):
+            forbid_dengdi = True
+        if isinstance(params.get("stage_snapshot"), dict):
+            stage_snapshot = params["stage_snapshot"]
+            if params.get("planned_dispatch_year"):
+                planned_dispatch_year = int(params["planned_dispatch_year"])
+            if params.get("cohort"):
+                stage_cohort = str(params["cohort"])
+
+    if general and not cohort_locs:
+        cohort_locs = dict(_DEFAULT_YZJT_COHORT_LOCATIONS)
+        forbid_dengdi = True
+    return {
+        "cohort_locs": cohort_locs,
+        "aliases": aliases,
+        "forbid_dengdi": forbid_dengdi,
+        "stage_snapshot": stage_snapshot,
+        "planned_dispatch_year": planned_dispatch_year,
+        "stage_cohort": stage_cohort,
+    }
+
+
+def _compile_exhaustive_dengdi_pattern(locs: list[str], aliases: dict[str, list[str]]) -> re.Pattern | None:
+    if not (2 <= len(locs) <= 4):
+        return None
+    groups = []
+    for loc in locs:
+        opts = sorted(set(aliases.get(loc) or [loc]), key=len, reverse=True)
+        groups.append("(?:" + "|".join(re.escape(opt) for opt in opts) + ")")
+    perms = ["[、，,和与及\\s]{1,3}".join(order) for order in itertools.permutations(groups)]
+    return re.compile("(?:" + "|".join(perms) + ")等地(?:区)?")
+
+
 @registry.register("offline.dict.yzjt_naming_and_places")
 def yzjt(ctx, r):
     terms = r.params.get("canonical_terms", [])
@@ -385,6 +450,9 @@ def yzjt(ctx, r):
         out.extend(replacements(ctx, r, {"六枝县": "贵州六枝特区"}, "yzjt_place"))
     seen_plan = False
     styles = set()
+    check_stage_and_dengdi = general or (team and "cohort" in r.params)
+    facts = _yzjt_bundle_facts(ctx, r, general=general) if check_stage_and_dengdi else {}
+    doc_year = publication_year(ctx.doc) if check_stage_and_dengdi else None
     for b, t in editable_blocks(ctx):
         for m in re.finditer(r"(第[一二三四五六七八九十百〇零\d]+届)(研究生支教[团队]|支教队)", t):
             styles.add(m[2])
@@ -408,6 +476,91 @@ def yzjt(ctx, r):
             seen_plan = True
             if "大学生志愿服务西部计划" not in t[: m.end()]:
                 out.append(emit(ctx, r, b, m, "plan_name", "首次出现时补全项目全称", "大学生志愿服务西部计划"))
+
+        if check_stage_and_dengdi and facts.get("forbid_dengdi") and facts.get("cohort_locs"):
+            cohort_locs = facts["cohort_locs"]
+            explicit_cohorts = re.findall(r"第(\d+)届", t)
+            if explicit_cohorts:
+                target_cohort = explicit_cohorts[-1] if explicit_cohorts[-1] in cohort_locs else None
+            else:
+                default_c = str(r.params.get("cohort") or facts.get("stage_cohort") or "29")
+                target_cohort = default_c if default_c in cohort_locs else None
+            if target_cohort:
+                locs = cohort_locs[target_cohort]
+                pat = _compile_exhaustive_dengdi_pattern(locs, facts["aliases"])
+                if pat is not None:
+                    for dm in pat.finditer(t):
+                        clause = t[max(0, dm.start() - 36) : min(len(t), dm.end() + 18)]
+                        if _HISTORICAL_PLACE_GUARD_RE.search(clause):
+                            continue
+                        cleaned = re.sub(r"等地(?:区)?$", "", dm.group(0))
+                        out.append(
+                            emit(
+                                ctx,
+                                r,
+                                b,
+                                dm,
+                                "yzjt_exhaustive_dengdi",
+                                "已穷尽本届全部服务地，不应再加“等地”",
+                                cleaned,
+                                severity="major",
+                                dimension="fact",
+                                reason=(
+                                    f"第{target_cohort}届支教队服务地仅有{'、'.join(locs)}两地，"
+                                    "完整列举全部服务地后再加“等地”会造成还有其他服务地的歧义"
+                                ),
+                                suggestion=f"建议删除“等地”，改为「{cleaned}」或「{cleaned}两地」",
+                                evidence={
+                                    "cohort": target_cohort,
+                                    "exhaustive_locations": locs,
+                                },
+                            )
+                        )
+
+        if (
+            check_stage_and_dengdi
+            and doc_year
+            and facts.get("planned_dispatch_year")
+            and doc_year < facts["planned_dispatch_year"]
+        ):
+            target_cohort = str(facts.get("stage_cohort") or r.params.get("cohort") or "29")
+            stage_pat = re.compile(
+                rf"(?:接下来|随后|近期|不久后|下一步)[，,]?[^。！？\n]{{0,26}}第{re.escape(target_cohort)}届[^。！？\n]{{0,16}}(?:将|即将)(?:奔赴|赴|前往)"
+            )
+            for sm in stage_pat.finditer(t):
+                # 截取所在整句，若已明确“计划/明年/2027/完成培训后”则不误报
+                sent_start = max(t.rfind("。", 0, sm.start()), t.rfind("\n", 0, sm.start())) + 1
+                sent_end_cand = [p for p in (t.find("。", sm.end()), t.find("\n", sm.end())) if p != -1]
+                sent_end = min(sent_end_cand) if sent_end_cand else len(t)
+                sentence = t[sent_start:sent_end]
+                if re.search(rf"计划|明年|{facts['planned_dispatch_year']}|完成.{{0,8}}培训后", sentence):
+                    continue
+                out.append(
+                    emit(
+                        ctx,
+                        r,
+                        b,
+                        sm,
+                        "yzjt_stage_timeline",
+                        f"第{target_cohort}届仍在校培训，须明确计划派遣时间",
+                        severity="major",
+                        dimension="fact",
+                        reason=(
+                            f"稿件日期为{doc_year}年，按组织规范第{target_cohort}届尚处在校培训阶段、"
+                            f"计划于{facts['planned_dispatch_year']}年派遣；"
+                            f"写作「{sm.group(0)}」未加“计划/明年暑期”限定，易被误解为近期即将启程"
+                        ),
+                        suggestion=(
+                            f"建议补充在训阶段与计划派遣时间，例如改为"
+                            f"“{facts['planned_dispatch_year']}年暑期完成在校培训后……计划奔赴……”"
+                        ),
+                        evidence={
+                            "doc_year": doc_year,
+                            "stage_snapshot": facts.get("stage_snapshot"),
+                            "planned_dispatch_year": facts["planned_dispatch_year"],
+                        },
+                    )
+                )
     if len(styles) > 1:
         for issue in out:
             if issue.category == "cohort":
