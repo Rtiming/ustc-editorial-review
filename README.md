@@ -30,27 +30,38 @@
 git clone https://github.com/Rtiming/ustc-editorial-review.git
 cd ustc-editorial-review
 python -m pip install -e ".[render,docx]"
-python -m playwright install chromium   # 只在需要真机渲染检测时执行
+python -m playwright install chromium   # 视觉检测和PDF导出需要浏览器
 ```
 
 ## 快速开始
 
 ```bash
-# 审一篇本地稿件（未装浏览器时加 --skip-render 跳过视觉检测）
-editorial-review run 稿件.md --out ./审稿输出 --skip-render
+# 无浏览器时先审文字，查看HTML或Markdown报告
+editorial-review run 稿件.md --out ./审稿输出/初稿 --skip-render --no-pdf
 
 # 指定组织专项，例如学生社团推文
-editorial-review run "<公众号预览链接>" --out ./审稿输出 --org org_ustc_stgzw
+editorial-review run "<公众号预览链接>" --out ./审稿输出/预览 --org org_ustc_stgzw
 
 # 接入大模型语义协查（API Key只从环境变量读取，不写入任何报告或日志）
 export DEEPSEEK_API_KEY=...
-editorial-review run 稿件.docx --out ./审稿输出 --llm-provider deepseek
+editorial-review run 稿件.docx --out ./审稿输出/语义复核 --llm-provider deepseek
 
 # 自检：代码、规范库、本机配置与运行态
 editorial-review doctor
 ```
 
-输出目录里的`audit_report.pdf`可以直接发给作者逐条修改；改完再运行一次即可对比复审。
+## 看报告和复审
+
+1. 先看命令摘要或 `audit_report.json` 的 `summary`。分别核对内容结论 `content_verdict` 和签发条件 `release_verdict`。跳过渲染时仍需补看实际版式。
+2. `pdf_status` 为 `generated` 时取本轮 `audit_report.pdf`。若为 `skipped` 或 `failed`，打开 `audit_report.html` 或 `audit_report.md`。同一目录里已有的PDF可能属于旧稿。
+3. 复审用初审返回的 `draft_id`，为每一版指定新目录。通过 `drafts list` 找回本机记录。若初审使用了 `--no-archive`，请从原稿重新建立记录。
+
+```bash
+editorial-review drafts list
+editorial-review drafts refresh "<draft_id>" --source "改稿.md" --out ./审稿输出/复审
+# 仅补出同一版PDF，先确认已安装Playwright与Chromium
+editorial-review pdf --report ./审稿输出/初稿/audit_report.json --out ./审稿输出/初稿/补出.pdf
+```
 
 MCP客户端配置示例：
 

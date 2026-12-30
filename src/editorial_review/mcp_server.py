@@ -355,7 +355,9 @@ def _summarize_pipeline_result(report: Any, out_dir: Path) -> dict[str, Any]:
         "issue_count": len(report.issues),
         "issues": issues_brief,
         "files": {
-            "report_pdf": str(out / "audit_report.pdf") if (out / "audit_report.pdf").is_file() else None,
+            "report_pdf": str(out / "audit_report.pdf")
+            if report.summary.get("pdf_status") == "generated" and (out / "audit_report.pdf").is_file()
+            else None,
             "report_html": str(out / "audit_report.html") if (out / "audit_report.html").is_file() else None,
             "report_md": str(out / "audit_report.md") if (out / "audit_report.md").is_file() else None,
             "report_json": str(out / "audit_report.json") if (out / "audit_report.json").is_file() else None,
