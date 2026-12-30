@@ -86,6 +86,10 @@ editorial-review workspace bind /path/to/workspace     # holds 规范库/ and ca
 editorial-review rules validate
 ```
 
+For team reviews run `editorial-review doctor --require-workspace` and continue only on exit code 0. Inspect `planes.workspace_plane.rules_source` for the active source. The strict check rejects bundled rules (`baseline`) and external overrides (`override`). Plain `doctor` accepts either source and also exits 1 on failed checks.
+
+Discovery recognizes `editorial.workspace.json`. Legacy folders need both `规范库/registry.json` and `规范库/knowledge/ustc_entities.json`. An unrelated registry alone cannot override your chosen workspace. Binding checks for both files before saving the configuration.
+
 Workspace, local configuration and runtime state (SQLite, browser profile) are kept apart, and the code repository stores no drafts or credentials. See the architecture document [docs/架构设计与接口契约.md](docs/架构设计与接口契约.md) (Chinese).
 
 ## Optional external channels

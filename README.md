@@ -86,6 +86,10 @@ editorial-review workspace bind /path/to/工作区     # 工作区内放 规范�
 editorial-review rules validate
 ```
 
+个人试用可直接运行 `editorial-review doctor`。团队审稿前运行 `editorial-review doctor --require-workspace`，退出码为0才继续。输出中的 `planes.workspace_plane.rules_source` 会标明两份输入的来源。使用随包基线（`baseline`）或外部覆盖（`override`）时，严格检查返回1。普通自检允许这两种来源，检查失败同样返回1。
+
+自动发现优先查找 `editorial.workspace.json`。旧目录需同时有 `规范库/registry.json` 和 `规范库/knowledge/ustc_entities.json`。仅同名的其他业务目录会被跳过。绑定前会检查两份文件是否存在，缺失时保留原配置。
+
 工作区、本机配置和运行态（SQLite、浏览器Profile）彼此分开，代码仓不存任何业务稿件或凭据，详见[架构设计与接口契约](docs/架构设计与接口契约.md)。
 
 ## 可选外部通道

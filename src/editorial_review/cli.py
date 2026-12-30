@@ -6,6 +6,7 @@ from pathlib import Path
 from .knowledge import EntityKnowledgeBase, validate_kb
 from .llm import PROVIDER_PRESETS, run_semantic_audit
 from .paths import (
+    check_workspace_binding,
     describe_planes,
     load_machine_config,
     resolve_kb_path,
@@ -373,6 +374,8 @@ def parser():
         "--live", action="store_true", default=False, help="附带检测公众号归档库与 brain 知识库在线状态"
     )
 
+    doc_cmd.add_argument("--require-workspace", action="store_true", help="要求规范库与专名库都来自当前业务工作区")
+
     ws_sub = commands.add_parser(
         "workspace", help="管理本机工作区绑定（~/.config/ustc-editorial-review/config.json）"
     ).add_subparsers(dest="ws_op", required=True)
@@ -416,6 +419,7 @@ def main(argv=None):
                 ws_dir = args["workspace_dir"].expanduser().resolve()
                 if not ws_dir.is_dir():
                     raise ValueError(f"工作区目录不存在：{ws_dir}")
+                check_workspace_binding(ws_dir)
                 cfg = load_machine_config()
                 cfg["workspace_dir"] = str(ws_dir)
                 if args.get("state_dir") is not None:
@@ -438,8 +442,15 @@ def main(argv=None):
                 else [f"缺少规范库 registry.json：{rules_root}"]
             )
             kb_errors = validate_kb(kb_file)
+            workspace_errors = []
+            if planes["workspace_plane"]["rules_source"] == "invalid_manifest":
+                workspace_errors.append("工作区清单无效，请修复 editorial.workspace.json")
+            elif args["require_workspace"] and planes["workspace_plane"]["rules_source"] != "workspace":
+                workspace_errors.append("未使用工作区的两份规则文件，请检查 workspace bind 和环境变量覆盖")
             result = {
-                "ok": not rule_errors and not kb_errors and planes["state_plane"]["separated_from_workspace"],
+                "ok": not (rule_errors or kb_errors or workspace_errors)
+                and planes["state_plane"]["separated_from_workspace"],
+                "workspace_errors": workspace_errors,
                 "planes": planes,
                 "rules_valid": not rule_errors,
                 "rules_errors": rule_errors,
@@ -712,7 +723,7 @@ def main(argv=None):
                 report = EditorialReviewPipeline().run(source, out, **args)
                 result = report.summary
         print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0
+        return 1 if name == "doctor" and not result["ok"] else 0
     except (ValueError, OSError, RuntimeError, ImportError) as exc:
         print(clean_text(str(exc)), file=sys.stderr)
         return 1

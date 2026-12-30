@@ -118,12 +118,18 @@ def save_machine_config(data: dict[str, Any]) -> Path:
     return target
 
 
+def _legacy_workspace(root: Path) -> bool:
+    # “规范库/registry.json”也被其他业务使用。无专用清单时还需审稿专名库。
+    rules = root / "规范库"
+    return (rules / "registry.json").is_file() and (rules / "knowledge" / "ustc_entities.json").is_file()
+
+
 def _discover_workspace_from_cwd(start: Path | None = None) -> Path | None:
     cur = (start or Path.cwd()).resolve()
     for parent in (cur, *cur.parents):
         if (parent / WORKSPACE_MARKER).is_file():
             return parent
-        if (parent / "规范库" / "registry.json").is_file():
+        if _legacy_workspace(parent):
             return parent
     return None
 
@@ -141,9 +147,8 @@ def resolve_workspace_dir(explicit: str | Path | None = None) -> Path | None:
     cfg_ws = str(load_machine_config().get("workspace_dir") or "").strip()
     if cfg_ws:
         return Path(cfg_ws).expanduser().resolve()
-    # 兼容旧单一目录形态：仅当代码仓同级直接存在 规范库/registry.json 时回退
     legacy = repo_root()
-    if (legacy / "规范库" / "registry.json").is_file():
+    if _legacy_workspace(legacy):
         return legacy
     return None
 
@@ -161,6 +166,23 @@ def _workspace_manifest(ws: Path | None) -> dict[str, Any]:
         return {}
 
 
+def workspace_files(ws: Path) -> tuple[Path, Path]:
+    """按指定工作区自身的清单解析两份输入，不受调用目录和环境覆盖影响。"""
+    manifest = _workspace_manifest(ws)
+    rules = (ws / str(manifest.get("rules_dir") or "规范库")).resolve()
+    kb = str(manifest.get("kb_path") or "").strip()
+    return rules, (ws / kb).resolve() if kb else (rules / "knowledge" / "ustc_entities.json").resolve()
+
+
+def check_workspace_binding(ws: Path) -> None:
+    if (ws / WORKSPACE_MARKER).exists() and not _workspace_manifest(ws):
+        raise ValueError(f"审稿工作区清单无效：{ws / WORKSPACE_MARKER}")
+    rules, kb = workspace_files(ws)
+    for source in (rules / "registry.json", kb):
+        if not source.is_file():
+            raise ValueError(f"审稿工作区缺少文件，保留原绑定：{source}")
+
+
 def resolve_rules_dir(explicit: str | Path | None = None) -> Path:
     """解析业务规范库根目录（SSOT 位于工作区 `规范库/`）。"""
     if explicit is not None:
@@ -170,11 +192,7 @@ def resolve_rules_dir(explicit: str | Path | None = None) -> Path:
         return Path(env_rules).expanduser().resolve()
     ws = resolve_workspace_dir()
     if ws is not None:
-        rel = str(_workspace_manifest(ws).get("rules_dir") or "规范库")
-        return (ws / rel).resolve()
-    legacy = repo_root() / "规范库"
-    if (legacy / "registry.json").is_file():
-        return legacy.resolve()
+        return workspace_files(ws)[0]
     return baseline_rules_dir().resolve()
 
 
@@ -229,6 +247,14 @@ def describe_planes() -> dict[str, Any]:
     kb = resolve_kb_path()
     state = resolve_state_dir()
     cases = resolve_cases_dir()
+    if ws is not None and (ws / WORKSPACE_MARKER).exists() and not _workspace_manifest(ws):
+        source = "invalid_manifest"
+    elif ws is not None and (rules, kb) == workspace_files(ws):
+        source = "workspace"
+    elif rules == baseline_rules_dir().resolve() and kb == (rules / "knowledge" / "ustc_entities.json").resolve():
+        source = "baseline"
+    else:
+        source = "override"
     return {
         "code_plane": {
             "package_root": str(package_root()),
@@ -240,6 +266,7 @@ def describe_planes() -> dict[str, Any]:
         },
         "workspace_plane": {
             "workspace_dir": str(ws) if ws else None,
+            "rules_source": source,
             "manifest_exists": bool(ws and (ws / WORKSPACE_MARKER).is_file()),
             "rules_dir": str(rules),
             "rules_exists": (rules / "registry.json").is_file(),

@@ -69,3 +69,80 @@ def test_four_plane_precedence_and_workspace_bind(tmp_path, monkeypatch, capsys)
     other_rules.mkdir()
     monkeypatch.setenv("EDITORIAL_RULES_DIR", str(other_rules))
     assert resolve_rules_dir() == other_rules.resolve()
+
+
+def _unbound(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("EDITORIAL_CONFIG_DIR", str(tmp_path / "config"))
+    for key in ("EDITORIAL_WORKSPACE_DIR", "EDITORIAL_RULES_DIR", "EDITORIAL_KB_PATH"):
+        monkeypatch.delenv(key, raising=False)
+
+
+def test_unrelated_registry_cannot_shadow_or_replace_team_workspace(tmp_path, monkeypatch, capsys):
+    _unbound(tmp_path, monkeypatch)
+    team = tmp_path / "team"
+    rules = team / "规范库"
+    (rules / "knowledge").mkdir(parents=True)
+    (rules / "registry.json").write_text("{}", encoding="utf-8")
+    (rules / "knowledge" / "ustc_entities.json").write_text("{}", encoding="utf-8")
+    other = tmp_path / "other"
+    (other / "规范库").mkdir(parents=True)
+    (other / "规范库" / "registry.json").write_text('{"profiles":[]}', encoding="utf-8")
+    monkeypatch.chdir(other / "规范库")
+    assert resolve_workspace_dir() is None
+    assert cli.main(["workspace", "bind", str(team)]) == 0
+    config = Path(json.loads(capsys.readouterr().out)["config_file"])
+    original = config.read_bytes()
+    assert resolve_workspace_dir() == team.resolve()
+    assert cli.main(["workspace", "bind", str(other)]) == 1
+    assert "ustc_entities.json" in capsys.readouterr().err
+    assert config.read_bytes() == original
+    monkeypatch.setenv("EDITORIAL_CONFIG_DIR", str(tmp_path / "clean"))
+    monkeypatch.chdir(rules / "knowledge")
+    assert resolve_workspace_dir() == team.resolve()
+
+
+def test_strict_doctor_checks_both_active_paths(tmp_path, monkeypatch, capsys):
+    import shutil
+
+    from editorial_review.paths import baseline_rules_dir
+
+    _unbound(tmp_path, monkeypatch)
+
+    def doctor(*options):
+        status = cli.main(["doctor", *options])
+        data = json.loads(capsys.readouterr().out)
+        assert data["ok"] == (status == 0)
+        return status, data["planes"]["workspace_plane"]["rules_source"]
+
+    assert doctor() == (0, "baseline")
+    assert doctor("--require-workspace") == (1, "baseline")
+    ws = tmp_path / "team"
+    shutil.copytree(baseline_rules_dir(), ws / "custom")
+    (ws / WORKSPACE_MARKER).write_text(json.dumps({"rules_dir": "custom"}), encoding="utf-8")
+    assert cli.main(["workspace", "bind", str(ws)]) == 0
+    capsys.readouterr()
+    assert doctor("--require-workspace") == (0, "workspace")
+    monkeypatch.setenv("EDITORIAL_KB_PATH", str(baseline_rules_dir() / "knowledge" / "ustc_entities.json"))
+    assert doctor("--require-workspace") == (1, "override")
+    monkeypatch.delenv("EDITORIAL_KB_PATH")
+    monkeypatch.setenv("EDITORIAL_RULES_DIR", str(baseline_rules_dir()))
+    assert doctor("--require-workspace") == (1, "baseline")
+    monkeypatch.delenv("EDITORIAL_RULES_DIR")
+    (ws / "custom" / "registry.json").unlink()
+    assert doctor() == (1, "workspace")
+
+
+def test_bad_manifest_never_overwrites_config(tmp_path, monkeypatch, capsys):
+    _unbound(tmp_path, monkeypatch)
+    ws = tmp_path / "team"
+    ws.mkdir()
+    (ws / WORKSPACE_MARKER).write_text("{", encoding="utf-8")
+    assert cli.main(["workspace", "bind", str(ws)]) == 1
+    assert "清单无效" in capsys.readouterr().err
+    assert not (tmp_path / "config" / "config.json").exists()
+    monkeypatch.chdir(ws)
+    assert cli.main(["doctor", "--require-workspace"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["planes"]["workspace_plane"]["rules_source"] == "invalid_manifest"
+    assert report["workspace_errors"]
