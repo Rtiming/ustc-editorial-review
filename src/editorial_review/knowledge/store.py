@@ -595,6 +595,8 @@ def validate_kb(path: str | Path | None = None) -> list[str]:
         data = json.loads(kb_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         return [f"知识库JSON解析失败: {exc}"]
+    if not isinstance(data, dict):
+        return ["知识库顶层须为对象"]
     entries = data.get("entries")
     if not isinstance(entries, list):
         return ["entries 字段须为数组"]
@@ -604,18 +606,22 @@ def validate_kb(path: str | Path | None = None) -> list[str]:
             errors.append(f"entries[{idx}] 不是对象")
             continue
         eid = entry.get("entity_id")
-        if not eid:
+        if not isinstance(eid, str) or not eid.strip():
             errors.append(f"entries[{idx}] 缺少 entity_id")
         elif eid in seen_ids:
             errors.append(f"重复 entity_id: {eid}")
         else:
             seen_ids.add(eid)
-        if not entry.get("canonical"):
+        if not isinstance(entry.get("canonical"), str) or not entry["canonical"].strip():
             errors.append(f"{eid or idx} 缺少 canonical")
         if entry.get("status") not in ("confirmed", "candidate", "retired"):
             errors.append(f"{eid or idx} status 无效: {entry.get('status')}")
-        for p in entry.get("avoid_patterns") or []:
-            if not isinstance(p, dict) or not p.get("pattern"):
+        patterns = entry.get("avoid_patterns", [])
+        if not isinstance(patterns, list):
+            errors.append(f"entries[{idx}] avoid_patterns 须为数组")
+            continue
+        for p in patterns:
+            if not isinstance(p, dict) or not isinstance(p.get("pattern"), str) or not p["pattern"]:
                 errors.append(f"{eid or idx} avoid_patterns 含无效项")
                 continue
             if p.get("is_regex"):
