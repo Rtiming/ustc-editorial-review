@@ -49,14 +49,24 @@ def config_file() -> Path:
     return config_dir() / "config.json"
 
 
-def load_machine_config() -> dict[str, Any]:
+def load_machine_config(*, strict: bool = False) -> dict[str, Any]:
     path = config_file()
-    if not path.is_file() or path.is_symlink():
-        return {}
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
+        if path.is_symlink():
+            raise ValueError("配置文件为链接")
+        raw = path.read_text(encoding="utf-8-sig")
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise ValueError("顶层须为对象")
+        for key in ("workspace_dir", "state_dir"):
+            if key in data and not isinstance(data[key], str):
+                raise ValueError(f"{key} 须为路径字符串")
+        return data
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as exc:
+        if strict:
+            raise ValueError(f"本机配置无法读取，保留原文件。请核对 {path} 并从确认过的副本恢复") from exc
         return {}
 
 
@@ -181,6 +191,12 @@ def check_workspace_binding(ws: Path) -> None:
     for source in (rules / "registry.json", kb):
         if not source.is_file():
             raise ValueError(f"审稿工作区缺少文件，保留原绑定：{source}")
+    from .knowledge import validate_kb
+    from .rules.schema_check import validate_rules
+
+    errors = validate_rules(rules) + validate_kb(kb)
+    if errors:
+        raise ValueError("审稿输入校验失败，保留原绑定。" + "、".join(errors[:3]))
 
 
 def resolve_rules_dir(explicit: str | Path | None = None) -> Path:

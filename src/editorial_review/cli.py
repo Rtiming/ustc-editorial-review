@@ -420,10 +420,12 @@ def main(argv=None):
                 if not ws_dir.is_dir():
                     raise ValueError(f"工作区目录不存在：{ws_dir}")
                 check_workspace_binding(ws_dir)
-                cfg = load_machine_config()
+                cfg = load_machine_config(strict=True)
                 cfg["workspace_dir"] = str(ws_dir)
                 if args.get("state_dir") is not None:
                     cfg["state_dir"] = str(args["state_dir"].expanduser().resolve())
+                if cfg.get("state_dir") and Path(cfg["state_dir"]).expanduser().resolve().is_relative_to(ws_dir):
+                    raise ValueError("草稿运行目录须在工作区外，请指定独立的 --state-dir。保留原绑定")
                 saved_to = save_machine_config(cfg)
                 result = {
                     "bound": True,
@@ -443,6 +445,10 @@ def main(argv=None):
             )
             kb_errors = validate_kb(kb_file)
             workspace_errors = []
+            try:
+                load_machine_config(strict=True)
+            except ValueError as error:
+                workspace_errors.append(str(error))
             if planes["workspace_plane"]["rules_source"] == "invalid_manifest":
                 workspace_errors.append("工作区清单无效，请修复 editorial.workspace.json")
             elif args["require_workspace"] and planes["workspace_plane"]["rules_source"] != "workspace":

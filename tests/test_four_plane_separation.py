@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from pathlib import Path
+
+import pytest
 
 from editorial_review import cli
 from editorial_review.paths import (
     WORKSPACE_MARKER,
+    baseline_rules_dir,
     describe_planes,
     resolve_kb_path,
     resolve_rules_dir,
@@ -21,11 +25,7 @@ def test_four_plane_precedence_and_workspace_bind(tmp_path, monkeypatch, capsys)
     cfg_dir = tmp_path / "cfg"
     state_dir = tmp_path / "state"
     ws_dir = tmp_path / "business_ws"
-    (ws_dir / "规范库" / "knowledge").mkdir(parents=True)
-    (ws_dir / "规范库" / "registry.json").write_text('{"profiles": []}', encoding="utf-8")
-    (ws_dir / "规范库" / "knowledge" / "ustc_entities.json").write_text(
-        '{"schema_version": 1, "entries": []}', encoding="utf-8"
-    )
+    shutil.copytree(baseline_rules_dir(), ws_dir / "规范库")
     (ws_dir / WORKSPACE_MARKER).write_text(
         json.dumps(
             {
@@ -82,9 +82,7 @@ def test_unrelated_registry_cannot_shadow_or_replace_team_workspace(tmp_path, mo
     _unbound(tmp_path, monkeypatch)
     team = tmp_path / "team"
     rules = team / "规范库"
-    (rules / "knowledge").mkdir(parents=True)
-    (rules / "registry.json").write_text("{}", encoding="utf-8")
-    (rules / "knowledge" / "ustc_entities.json").write_text("{}", encoding="utf-8")
+    shutil.copytree(baseline_rules_dir(), rules)
     other = tmp_path / "other"
     (other / "规范库").mkdir(parents=True)
     (other / "规范库" / "registry.json").write_text('{"profiles":[]}', encoding="utf-8")
@@ -103,10 +101,6 @@ def test_unrelated_registry_cannot_shadow_or_replace_team_workspace(tmp_path, mo
 
 
 def test_strict_doctor_checks_both_active_paths(tmp_path, monkeypatch, capsys):
-    import shutil
-
-    from editorial_review.paths import baseline_rules_dir
-
     _unbound(tmp_path, monkeypatch)
 
     def doctor(*options):
@@ -146,3 +140,85 @@ def test_bad_manifest_never_overwrites_config(tmp_path, monkeypatch, capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["planes"]["workspace_plane"]["rules_source"] == "invalid_manifest"
     assert report["workspace_errors"]
+
+
+@pytest.mark.parametrize(
+    ("file", "value", "field"),
+    [
+        ("registry.json", "[]", "rules_errors"),
+        ("registry.json", "{", "rules_errors"),
+        ("registry.json", '{"profiles":[{}]}', "rules_errors"),
+        ("registry.json", '{"profiles":[]}', "rules_errors"),
+        ("registry.json", '{"profiles":[null],"schema_path":[]}', "rules_errors"),
+        ("profile.schema.json", "[]", "rules_errors"),
+        ("knowledge/ustc_entities.json", "[1]", "kb_errors"),
+        ("knowledge/ustc_entities.json", '{"entries":[{"entity_id":[], "avoid_patterns":1}]}', "kb_errors"),
+        ("knowledge/ustc_entities.json", '{"entries":[{"avoid_patterns":[{"pattern":5}]}]}', "kb_errors"),
+    ],
+)
+def test_partial_workspace_rejects_rebind_and_doctor_stays_readable(tmp_path, monkeypatch, capsys, file, value, field):
+    _unbound(tmp_path, monkeypatch)
+    good, broken = tmp_path / "good", tmp_path / "incomplete"
+    for ws in (good, broken):
+        shutil.copytree(baseline_rules_dir(), ws / "规范库")
+    assert cli.main(["workspace", "bind", str(good)]) == 0
+    config = Path(json.loads(capsys.readouterr().out)["config_file"])
+    original = config.read_bytes()
+    target = broken / "规范库" / file
+    previous = target.read_bytes()
+    target.write_text(value, encoding="utf-8")
+    assert cli.main(["workspace", "bind", str(broken)]) == 1
+    assert "保留原绑定" in capsys.readouterr().err
+    assert config.read_bytes() == original
+    assert resolve_workspace_dir() == good.resolve()
+    monkeypatch.chdir(broken)
+    assert cli.main(["doctor", "--require-workspace"]) == 1
+    result = json.loads(capsys.readouterr().out)
+    assert result[field] and not result["ok"]
+    target.write_bytes(previous)
+    assert cli.main(["doctor", "--require-workspace"]) == 0
+    assert json.loads(capsys.readouterr().out)["ok"]
+    assert config.read_bytes() == original
+
+
+@pytest.mark.parametrize("bad", [b'{"workspace_dir":', b"[]", b'{"state_dir": []}', b"\xff"])
+def test_partial_machine_config_is_never_replaced(tmp_path, monkeypatch, capsys, bad):
+    _unbound(tmp_path, monkeypatch)
+    ws = tmp_path / "team"
+    shutil.copytree(baseline_rules_dir(), ws / "规范库")
+    cfg = tmp_path / "config/config.json"
+    cfg.parent.mkdir()
+    cfg.write_bytes(bad)
+    assert cli.main(["workspace", "bind", str(ws)]) == 1
+    assert "保留原文件" in capsys.readouterr().err
+    assert cli.main(["doctor"]) == 1
+    assert json.loads(capsys.readouterr().out)["workspace_errors"]
+    assert cfg.read_bytes() == bad
+
+
+def test_workspace_bind_preserves_other_settings_and_refuses_shared_state(tmp_path, monkeypatch, capsys):
+    _unbound(tmp_path, monkeypatch)
+    ws = tmp_path / "team"
+    shutil.copytree(baseline_rules_dir(), ws / "规范库")
+    cfg = tmp_path / "config/config.json"
+    cfg.parent.mkdir()
+    original = '{"other_setting": "synthetic"}'.encode("utf-8-sig")
+    cfg.write_bytes(original)
+    assert cli.main(["workspace", "bind", str(ws), "--state-dir", str(ws / "cases")]) == 1
+    assert "工作区外" in capsys.readouterr().err
+    assert cfg.read_bytes() == original
+    assert cli.main(["workspace", "bind", str(ws), "--state-dir", str(tmp_path / "private")]) == 0
+    assert json.loads(cfg.read_bytes())["other_setting"] == "synthetic"
+
+
+def test_duplicate_revision_refused_before_binding(tmp_path, monkeypatch, capsys):
+    _unbound(tmp_path, monkeypatch)
+    ws = tmp_path / "team"
+    shutil.copytree(baseline_rules_dir(), ws / "规范库")
+    reg = ws / "规范库/registry.json"
+    data = json.loads(reg.read_text(encoding="utf8"))
+    data["profiles"].append(data["profiles"][0])
+    reg.write_text(json.dumps(data), encoding="utf8")
+    assert cli.main(["workspace", "bind", str(ws)]) == 1
+    assert "重复规则包" in capsys.readouterr().err
+    assert not (tmp_path / "config/config.json").exists()

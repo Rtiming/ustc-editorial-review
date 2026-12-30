@@ -88,6 +88,8 @@ editorial-review rules validate
 
 个人试用可直接运行 `editorial-review doctor`。团队审稿前运行 `editorial-review doctor --require-workspace`，退出码为0才继续。输出中的 `planes.workspace_plane.rules_source` 会标明两份输入的来源。使用随包基线（`baseline`）或外部覆盖（`override`）时，严格检查返回1。普通自检允许这两种来源，检查失败同样返回1。
 
+更换工作区前先运行 `editorial-review workspace show` 核对当前路径。绑定会校验目标规则和专名库。如果同步中断、配置损坏或草稿目录落在共享工作区内，原绑定会保留。先备份损坏文件，从有据的副本恢复，指定工作区外的 `--state-dir`，再做严格自检。普通审稿命令退出 0 只说明报告已生成。签发条件查看 `summary.release_verdict`，缺少渲染或人工核验时不能据此发布。
+
 自动发现优先查找 `editorial.workspace.json`。旧目录需同时有 `规范库/registry.json` 和 `规范库/knowledge/ustc_entities.json`。仅同名的其他业务目录会被跳过。绑定前会检查两份文件是否存在，缺失时保留原配置。
 
 工作区、本机配置和运行态（SQLite、浏览器Profile）彼此分开，代码仓不存任何业务稿件或凭据，详见[架构设计与接口契约](docs/架构设计与接口契约.md)。

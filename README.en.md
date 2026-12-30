@@ -88,6 +88,8 @@ editorial-review rules validate
 
 For team reviews run `editorial-review doctor --require-workspace` and continue only on exit code 0. Inspect `planes.workspace_plane.rules_source` for the active source. The strict check rejects bundled rules (`baseline`) and external overrides (`override`). Plain `doctor` accepts either source and also exits 1 on failed checks.
 
+Check the current paths with `editorial-review workspace show` before switching. Binding validates the new rules and entity file. If synchronization was interrupted, preserve the incomplete files, restore verified copies and keep `--state-dir` outside the shared workspace. Repeat the strict check. A successful `run` means the report was produced. Read `summary.release_verdict` and complete the required checks before human sign-off.
+
 Discovery recognizes `editorial.workspace.json`. Legacy folders need both `规范库/registry.json` and `规范库/knowledge/ustc_entities.json`. An unrelated registry alone cannot override your chosen workspace. Binding checks for both files before saving the configuration.
 
 Workspace, local configuration and runtime state (SQLite, browser profile) are kept apart, and the code repository stores no drafts or credentials. See the architecture document [docs/架构设计与接口契约.md](docs/架构设计与接口契约.md) (Chinese).
