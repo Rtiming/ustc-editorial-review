@@ -30,27 +30,39 @@ Python 3.10 or newer.
 git clone https://github.com/Rtiming/ustc-editorial-review.git
 cd ustc-editorial-review
 python -m pip install -e ".[render,docx]"
-python -m playwright install chromium   # only needed for the rendering check
+python -m playwright install chromium   # needed for visual checks and PDF export
 ```
 
 ## Quick start
 
 ```bash
-# Review a local draft (add --skip-render if no browser is installed)
-editorial-review run draft.md --out ./review --skip-render
+# Review text without a browser, then open the HTML or Markdown report
+editorial-review run draft.md --out ./review/first --skip-render --no-pdf
 
 # Use an organization's rule pack, e.g. student club posts
-editorial-review run "<WeChat preview link>" --out ./review --org org_ustc_stgzw
+editorial-review run "<WeChat preview link>" --out ./review/preview --org org_ustc_stgzw
 
 # Add language-model review (the API key is read only from the environment and never written to reports or logs)
 export DEEPSEEK_API_KEY=...
-editorial-review run draft.docx --out ./review --llm-provider deepseek
+editorial-review run draft.docx --out ./review/semantic --llm-provider deepseek
 
 # Self-check of code, rules, local configuration and runtime state
 editorial-review doctor
 ```
 
-`audit_report.pdf` in the output folder can go straight to the author. Run the tool again after the fixes to compare.
+## Read the report and review revisions
+
+Check `content_verdict` and `release_verdict` separately in the command summary or in `audit_report.json`. A text-only run leaves the visual review open. Use both `--skip-render --no-pdf` without a browser.
+
+Use `audit_report.pdf` only when the current summary says `pdf_status` is `generated`. For `skipped` or `failed`, open `audit_report.html` or `audit_report.md`. An older PDF may still be in the directory. PDF export needs Playwright and Chromium.
+
+Keep each revision in a separate directory. Use the original `draft_id` for comparisons. Runs with `--no-archive` have no saved draft.
+
+```bash
+editorial-review drafts list
+editorial-review drafts refresh "<draft_id>" --source revised.md --out ./review/revision-2
+editorial-review pdf --report ./review/revision-2/audit_report.json --out ./review/revision-2/copy.pdf
+```
 
 MCP client configuration:
 

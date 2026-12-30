@@ -225,3 +225,37 @@ def test_import_existing_output_cli(tmp_path: Path, capsys):
     imp = json.loads(capsys.readouterr().out)
     assert imp["revision_no"] == 1
     assert imp["refresh_handle"]["has_handle"] is True
+
+
+def test_pdf_result_tracks_current_run_only(tmp_path, monkeypatch):
+    from editorial_review.mcp_server import _summarize_pipeline_result
+
+    source = tmp_path / "draft.md"
+    source.write_text("# 审校样稿\n\n社团活动安排。", encoding="utf-8")
+    out = tmp_path / "out"
+    archive = tmp_path / "archive"
+    pdf = out / "audit_report.pdf"
+
+    def generate(report, path, **kwargs):
+        path.write_bytes(b"%PDF-example")
+        return path
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("private diagnostic")
+
+    for enabled, writer, expected in [(True, generate, "generated"), (True, fail, "failed"), (False, fail, "skipped")]:
+        monkeypatch.setattr("editorial_review.pipeline.write_pdf_report", writer)
+        report = EditorialReviewPipeline.run(
+            str(source), out, archive_dir=archive, skip_render=True, export_pdf=enabled
+        )
+        assert pdf.read_bytes() == b"%PDF-example"
+        assert report.summary["pdf_status"] == expected
+        raw = (out / "audit_report.json").read_text(encoding="utf-8")
+        assert json.loads(raw)["summary"]["pdf_status"] == expected
+        assert "private diagnostic" not in raw
+        path = str(pdf.resolve()) if expected == "generated" else None
+        assert _summarize_pipeline_result(report, out)["files"]["report_pdf"] == path
+        draft = DraftArchiveStore(archive).get_draft(report.summary["draft_id"])
+        assert draft["latest_pdf_path"] == path
+        assert draft["revisions"][0]["pdf_path"] == path
+    assert draft["revisions"][-1]["pdf_path"] == str(pdf.resolve())

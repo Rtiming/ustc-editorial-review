@@ -894,6 +894,7 @@ def write_pdf_report(
     title_short = str(clean_data(raw).get("document_title") or "未命名文稿")[:28]
     html, file_map = build_printable_html(raw, root, asset_prefix=f"{_PDF_ORIGIN}/files/")
 
+    from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import sync_playwright
 
     page_url = f"{_PDF_ORIGIN}/report.html"
@@ -910,6 +911,14 @@ def write_pdf_report(
         "<span>第 <span class='pageNumber'></span> / <span class='totalPages'></span> 页</span></div>"
     )
 
+    try:
+        _render_pdf(out_pdf, html, file_map, page_url, header_tpl, footer_tpl, sync_playwright)
+    except PlaywrightError as exc:
+        raise RuntimeError("PDF渲染失败，请检查本机Chromium与Playwright") from exc
+    return out_pdf
+
+
+def _render_pdf(out_pdf, html, file_map, page_url, header_tpl, footer_tpl, sync_playwright):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(
             executable_path=_browser_path(playwright),
@@ -973,4 +982,3 @@ def write_pdf_report(
                 context.close()
         finally:
             browser.close()
-    return out_pdf

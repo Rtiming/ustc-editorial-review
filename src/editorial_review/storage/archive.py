@@ -342,7 +342,9 @@ class DraftArchiveStore:
         )
         pdf_candidate = Path(output_dir) / "audit_report.pdf"
         html_candidate = Path(output_dir) / "audit_report.html"
-        pdf_path = str(pdf_candidate.resolve()) if pdf_candidate.is_file() else None
+        # 兼容没有pdf_status的旧报告。新报告以本轮导出结果为准。
+        pdf_status = (rep_d.get("summary") or {}).get("pdf_status", "generated")
+        pdf_path = str(pdf_candidate.resolve()) if pdf_status == "generated" and pdf_candidate.is_file() else None
         html_path = str(html_candidate.resolve()) if html_candidate.is_file() else None
 
         # 供全文检索使用的脱敏正文摘要
@@ -820,7 +822,7 @@ class DraftArchiveStore:
             "previous_revision_no": draft["latest_revision_no"],
             "snapshot_sha256": report.snapshot_sha256,
             "output_dir": str(target_out),
-            "pdf_path": str(target_out / "audit_report.pdf") if (target_out / "audit_report.pdf").is_file() else None,
+            "pdf_path": latest_rev.get("pdf_path"),
             "html_path": str(target_out / "audit_report.html"),
             "diff": latest_rev.get("diff") or {},
             "summary": report.summary,
