@@ -135,6 +135,19 @@ def semantic_review(path, doc, bundle):
     return issues, complete
 
 
+def _export_review_pdf(report, out, enabled):
+    """只登记本轮写出的文件。旧目录里可能留着上一版的同名PDF。"""
+    if not enabled:
+        return "skipped"
+    try:
+        path = write_pdf_report(report, out / "audit_report.pdf", base_dir=out)
+        if path.is_file() and path.stat().st_size:
+            return "generated"
+    except (ImportError, OSError, RuntimeError):
+        pass
+    return "failed"
+
+
 class EditorialReviewPipeline:
     @staticmethod
     def run(
@@ -232,15 +245,11 @@ class EditorialReviewPipeline:
             report.stats["annotated_evidence_count"] = 0
         write_data(doc.to_dict(), out / "normalized_doc.json")
         write_data(rendered.to_dict(), out / "render_report.json")
+        report.summary["pdf_status"] = _export_review_pdf(report, out, export_pdf)
         write_json_report(report, out / "audit_report.json")
         write_sarif_report(report, out / "audit_report.sarif.json")
         write_markdown_report(report, out / "audit_report.md")
         write_html_report(report, out / "audit_report.html")
-        if export_pdf:
-            try:
-                write_pdf_report(report, out / "audit_report.pdf", base_dir=out)
-            except (ImportError, FileNotFoundError, OSError, RuntimeError):
-                pass
         if auto_archive:
             from .storage import DraftArchiveStore
 
