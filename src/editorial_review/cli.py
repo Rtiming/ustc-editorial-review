@@ -20,6 +20,16 @@ from .report.json_exporter import clean_text, write_data
 def parser():
     p = argparse.ArgumentParser(prog="editorial_review")
     commands = p.add_subparsers(dest="command", required=True)
+    _add_review_commands(commands)
+    _add_search_commands(commands)
+    _add_output_commands(commands)
+    _add_draft_commands(commands)
+    _add_knowledge_commands(commands)
+    _add_workspace_commands(commands)
+    return p
+
+
+def _add_review_commands(commands):
     for name in ("run", "ingest", "render", "audit"):
         c = commands.add_parser(name)
         c.add_argument("--out", type=Path, required=True)
@@ -118,6 +128,8 @@ def parser():
     sem.add_argument("--archive-dir", type=Path)
     sem.add_argument("--kb-path", type=Path, default=None)
 
+
+def _add_search_commands(commands):
     sr_sub = commands.add_parser(
         "search", help="像真人一样搜索、钻取、精读、收藏与入库（可选接入 brain 知识库与公众号归档库）"
     ).add_subparsers(dest="search_op", required=True)
@@ -242,6 +254,8 @@ def parser():
     sr_st = sr_sub.add_parser("status", help="查看 brain 知识库、公众号归档库授权与订阅、本机库及搜狗冷却健康状态")
     sr_st.add_argument("--archive-dir", type=Path)
 
+
+def _add_output_commands(commands):
     mcp_cmd = commands.add_parser("mcp", help="启动标准 stdio MCP 服务端（供 DSH/Claude/Codex/Cursor 等复用）")
     mcp_cmd.add_argument(
         "--mode",
@@ -264,6 +278,8 @@ def parser():
     pdf_cmd.add_argument("--out", type=Path, required=True, help="输出的 PDF 文件路径")
     pdf_cmd.add_argument("--base-dir", type=Path, help="圈注图片与渲染截图根目录（默认取 report 所在目录）")
 
+
+def _add_draft_commands(commands):
     dr_sub = commands.add_parser("drafts", help="管理已入库审稿草稿、查看修订对比与刷新链接").add_subparsers(
         dest="draft_op", required=True
     )
@@ -334,6 +350,8 @@ def parser():
     )
     dr_stage.add_argument("--archive-dir", type=Path)
 
+
+def _add_knowledge_commands(commands):
     kb_sub = commands.add_parser("kb", help="查询、校验或扩充校内专名知识库").add_subparsers(
         dest="kb_op", required=True
     )
@@ -369,6 +387,8 @@ def parser():
     for name in ("list", "validate"):
         sub.add_parser(name).add_argument("--rules-dir", type=Path, default=None)
 
+
+def _add_workspace_commands(commands):
     doc_cmd = commands.add_parser("doctor", help="核验代码仓、业务工作区、规范/专名库与本机 XDG 运行态四平面健康状态")
     doc_cmd.add_argument(
         "--live", action="store_true", default=False, help="附带检测公众号归档库与 brain 知识库在线状态"
@@ -385,7 +405,270 @@ def parser():
     ws_bind.add_argument(
         "--state-dir", type=Path, help="可选：自定义本机私有运行态目录（默认 XDG ~/.local/state/ustc-editorial-review）"
     )
-    return p
+
+
+def _workspace(args):
+    if args["ws_op"] == "show":
+        return describe_planes()
+
+    ws_dir = args["workspace_dir"].expanduser().resolve()
+    if not ws_dir.is_dir():
+        raise ValueError(f"工作区目录不存在：{ws_dir}")
+    check_workspace_binding(ws_dir)
+    cfg = load_machine_config(strict=True)
+    cfg["workspace_dir"] = str(ws_dir)
+    if args["state_dir"] is not None:
+        cfg["state_dir"] = str(args["state_dir"].expanduser().resolve())
+    if cfg.get("state_dir") and Path(cfg["state_dir"]).expanduser().resolve().is_relative_to(ws_dir):
+        raise ValueError("草稿运行目录须在工作区外，请指定独立的 --state-dir。保留原绑定")
+    saved_to = save_machine_config(cfg)
+    return {"bound": True, "config_file": str(saved_to), "planes": describe_planes()}
+
+
+def _doctor(args):
+    from .rules.schema_check import validate_rules
+
+    planes = describe_planes()
+    rules_root = resolve_rules_dir()
+    kb_file = resolve_kb_path()
+    rule_errors = (
+        validate_rules(rules_root)
+        if (rules_root / "registry.json").is_file()
+        else [f"缺少规范库 registry.json：{rules_root}"]
+    )
+    kb_errors = validate_kb(kb_file)
+    workspace_errors = []
+    try:
+        load_machine_config(strict=True)
+    except ValueError as error:
+        workspace_errors.append(str(error))
+    if planes["workspace_plane"]["rules_source"] == "invalid_manifest":
+        workspace_errors.append("工作区清单无效，请修复 editorial.workspace.json")
+    elif args["require_workspace"] and planes["workspace_plane"]["rules_source"] != "workspace":
+        workspace_errors.append("未使用工作区的两份规则文件，请检查 workspace bind 和环境变量覆盖")
+    result = {
+        "ok": not (rule_errors or kb_errors or workspace_errors) and planes["state_plane"]["separated_from_workspace"],
+        "workspace_errors": workspace_errors,
+        "planes": planes,
+        "rules_valid": not rule_errors,
+        "rules_errors": rule_errors,
+        "kb_valid": not kb_errors,
+        "kb_errors": kb_errors,
+    }
+    if args.get("live"):
+        from .search import UnifiedWeChatSearchEngine
+
+        result["live_status"] = UnifiedWeChatSearchEngine().health_status()
+    return result
+
+
+def _rules(args):
+    from .rules.schema_check import validate_rules
+
+    root = resolve_rules_dir(args["rules_dir"])
+    if args["operation"] == "list":
+        return json.loads((root / "registry.json").read_text(encoding="utf-8"))["profiles"]
+    errors = validate_rules(root)
+    if errors:
+        raise ValueError("\n".join(errors))
+    return {"valid": True, "rules_dir": str(root)}
+
+
+def _knowledge(args):
+    op = args["kb_op"]
+    kb_path = resolve_kb_path(args["kb_path"])
+    if op == "validate":
+        errors = validate_kb(kb_path)
+        if errors:
+            raise ValueError("\n".join(errors))
+        return {"valid": True, "path": str(kb_path)}
+
+    kb = EntityKnowledgeBase.load(kb_path)
+    if op == "list":
+        return kb.search("", category=args.get("category"), status=args.get("status"))
+    if op == "search":
+        return kb.search(args["query"], category=args.get("category"))
+
+    sources = []
+    if args.get("source_title") or args.get("source_url"):
+        sources.append(
+            {
+                "title": args.get("source_title") or args.get("source_url"),
+                "url": args.get("source_url") or "",
+            }
+        )
+    return kb.upsert_entry(
+        {
+            "entity_id": args["entity_id"],
+            "category": args["category"],
+            "canonical": args["canonical"],
+            "short_names": args["short_names"],
+            "acceptable_variants": args["variants"],
+            "parent_unit": args.get("parent_unit"),
+            "english_name": args.get("english_name"),
+            "nuance_note": args.get("nuance", ""),
+            "tags": args["tags"],
+            "status": args["status"],
+            "sources": sources,
+        },
+        save_disk=True,
+    )
+
+
+def _drafts(args):
+    from .storage import DraftArchiveStore
+
+    op = args.pop("draft_op")
+    archive_dir = args.pop("archive_dir")
+    if op == "stage-to-brain":
+        from .search import UnifiedWeChatSearchEngine
+
+        return UnifiedWeChatSearchEngine(archive_dir).stage_draft_to_brain(**args)
+
+    store = DraftArchiveStore(archive_dir)
+    if op == "list":
+        return store.list_drafts(**args)
+    if op == "show":
+        draft = store.get_draft(args["draft_id"])
+        if draft is None:
+            raise ValueError(f"未找到草稿 {args['draft_id']}")
+        return draft
+    if op == "search":
+        return store.search_drafts(**args)
+    if op == "status":
+        return store.set_status(**args)
+    if op == "import-existing":
+        return store.import_existing_output(**args)
+    if op == "refresh":
+        args["out_dir"] = args.pop("out")
+        return store.refresh_draft(**args)
+    raise ValueError(f"未知草稿操作：{op}")
+
+
+def _fetch_sources(engine, args):
+    urls = list(args["urls"] or [])
+    if args["urls_file"]:
+        lines = args["urls_file"].read_text(encoding="utf-8").splitlines()
+        urls.extend(line.strip() for line in lines if line.strip() and not line.lstrip().startswith("#"))
+    if args["from_album"]:
+        album = engine.fetch_album(args["from_album"], max_pages=args["max_pages"])
+        urls.extend(hit["url"] for hit in album.get("hits", []) if hit.get("url"))
+    return list(dict.fromkeys(urls))[: max(1, args["limit"])]
+
+
+def _search(args):
+    from .search import UnifiedWeChatSearchEngine
+
+    op = args.pop("search_op")
+    engine = UnifiedWeChatSearchEngine(args.pop("archive_dir"))
+    if op == "query":
+        return engine.search(**args)
+    if op == "account":
+        return engine.search_account(**args)
+    if op == "sync-account":
+        return engine.sync_account_cache(**args)
+    if op == "read":
+        return engine.read_article(**args)
+    if op == "import-html":
+        return engine.import_html_article(**args)
+    if op == "stage-to-brain":
+        return engine.stage_article_to_brain(**args)
+    if op == "export-archive":
+        return engine.export_wechat_archive(args["ref"], args["out"])
+    if op == "accounts":
+        return engine.list_accounts()
+    if op == "find-account":
+        return engine.find_accounts(args["keyword"])
+    if op == "album":
+        return engine.fetch_album(
+            args["target"], album_id=args["album_id"], max_pages=args["max_pages"], account_hint=args["account"]
+        )
+    if op == "fetch-browser":
+        return engine.fetch_with_browser(
+            _fetch_sources(engine, args),
+            headless=args["headless"],
+            wait_human=args["wait_human"],
+            delay_sec=args["delay"],
+            download_assets=args["download_assets"],
+            export_snapshot_root=args["snapshot_root"],
+            tags=args["tags"],
+            note=args["note"],
+        )
+    if op == "status":
+        return engine.health_status()
+    raise ValueError(f"未知检索操作：{op}")
+
+
+def _semantic(args):
+    out_data = run_semantic_audit(
+        args["packet"],
+        args["out"],
+        provider=args["provider"],
+        model=args.get("model"),
+        base_url=args.get("base_url"),
+        api_key_env=args.get("api_key_env"),
+        timeout_sec=args["timeout"],
+        save_kb_candidates=args["save_kb_candidates"],
+        kb_path=args["kb_path"],
+        enable_search_tools=args["enable_search_tools"],
+        archive_dir=args.get("archive_dir"),
+    )
+    return {
+        "provider": out_data["provider"],
+        "model": out_data["model"],
+        "issues_count": len(out_data["issues"]),
+        "rejected_issues_count": len(out_data["rejected_issues"]),
+        "reviews_count": len(out_data["reviews"]),
+        "entity_checks_count": len(out_data["entity_checks"]),
+        "search_trace_count": len(out_data.get("search_trace") or []),
+        "saved_kb_candidate_ids": out_data["saved_kb_candidate_ids"],
+        "out": str(args["out"]),
+    }
+
+
+def _pdf(args):
+    from .report import write_pdf_report
+
+    rep_path = args["report"]
+    raw = json.loads(rep_path.read_text(encoding="utf-8"))
+    base = args.get("base_dir") or rep_path.parent
+    pdf_out = write_pdf_report(raw, args["out"], base_dir=base)
+    return {"pdf_path": str(pdf_out), "bytes": pdf_out.stat().st_size}
+
+
+def _review(name, args, p):
+    out = args.pop("out")
+    source = args.pop("source", None)
+    if name == "render":
+        snap = acquire(None, None, snapshot_dir=args["snapshot_dir"])
+        doc = component("parse", "parse_snapshot")(snap)
+        data = render(doc, snap, out, args["matrix_preset"])
+        write_data(data.to_dict(), out / "render_report.json")
+        return {"cells": len(data.cells), "replay_mode": data.replay_mode}
+    if name == "ingest":
+        snap = acquire(source, out, **args)
+        return {"snapshot_dir": snap.snapshot_dir, "status": snap.status}
+    if name == "run":
+        alternate = args.pop("input_source")
+        args.pop("json_summary")
+        if alternate and source and alternate != source:
+            p.error("位置参数和 --input 的稿源不一致")
+        source = source or alternate
+    if not source and not args["snapshot_dir"]:
+        p.error("需提供稿源或 --snapshot-dir")
+    return EditorialReviewPipeline().run(source, out, **args).summary
+
+
+_COMMANDS = {
+    "rules": _rules,
+    "workspace": _workspace,
+    "doctor": _doctor,
+    "kb": _knowledge,
+    "drafts": _drafts,
+    "pdf": _pdf,
+    "search": _search,
+    "semantic": _semantic,
+}
 
 
 def main(argv=None):
@@ -399,335 +682,15 @@ def main(argv=None):
     args = vars(p.parse_args(argv))
     name = args.pop("command")
     try:
-        if name == "rules":
-            root = resolve_rules_dir(args["rules_dir"])
-            if args["operation"] == "list":
-                result = json.loads((root / "registry.json").read_text(encoding="utf-8"))["profiles"]
-            else:
-                from .rules.schema_check import validate_rules
-
-                result = validate_rules(root)
-                if result:
-                    print(clean_text("\n".join(result)), file=sys.stderr)
-                    return 1
-                result = {"valid": True, "rules_dir": str(root)}
-        elif name == "workspace":
-            op = args["ws_op"]
-            if op == "show":
-                result = describe_planes()
-            else:
-                ws_dir = args["workspace_dir"].expanduser().resolve()
-                if not ws_dir.is_dir():
-                    raise ValueError(f"工作区目录不存在：{ws_dir}")
-                check_workspace_binding(ws_dir)
-                cfg = load_machine_config(strict=True)
-                cfg["workspace_dir"] = str(ws_dir)
-                if args.get("state_dir") is not None:
-                    cfg["state_dir"] = str(args["state_dir"].expanduser().resolve())
-                if cfg.get("state_dir") and Path(cfg["state_dir"]).expanduser().resolve().is_relative_to(ws_dir):
-                    raise ValueError("草稿运行目录须在工作区外，请指定独立的 --state-dir。保留原绑定")
-                saved_to = save_machine_config(cfg)
-                result = {
-                    "bound": True,
-                    "config_file": str(saved_to),
-                    "planes": describe_planes(),
-                }
-        elif name == "doctor":
-            from .rules.schema_check import validate_rules
-
-            planes = describe_planes()
-            rules_root = resolve_rules_dir()
-            kb_file = resolve_kb_path()
-            rule_errors = (
-                validate_rules(rules_root)
-                if (rules_root / "registry.json").is_file()
-                else [f"缺少规范库 registry.json：{rules_root}"]
-            )
-            kb_errors = validate_kb(kb_file)
-            workspace_errors = []
-            try:
-                load_machine_config(strict=True)
-            except ValueError as error:
-                workspace_errors.append(str(error))
-            if planes["workspace_plane"]["rules_source"] == "invalid_manifest":
-                workspace_errors.append("工作区清单无效，请修复 editorial.workspace.json")
-            elif args["require_workspace"] and planes["workspace_plane"]["rules_source"] != "workspace":
-                workspace_errors.append("未使用工作区的两份规则文件，请检查 workspace bind 和环境变量覆盖")
-            result = {
-                "ok": not (rule_errors or kb_errors or workspace_errors)
-                and planes["state_plane"]["separated_from_workspace"],
-                "workspace_errors": workspace_errors,
-                "planes": planes,
-                "rules_valid": not rule_errors,
-                "rules_errors": rule_errors,
-                "kb_valid": not kb_errors,
-                "kb_errors": kb_errors,
-            }
-            if args.get("live"):
-                from .search import UnifiedWeChatSearchEngine
-
-                result["live_status"] = UnifiedWeChatSearchEngine().health_status()
-        elif name == "kb":
-            op = args["kb_op"]
-            kb_path = resolve_kb_path(args["kb_path"])
-            if op == "validate":
-                errs = validate_kb(kb_path)
-                if errs:
-                    print(clean_text("\n".join(errs)), file=sys.stderr)
-                    return 1
-                result = {"valid": True, "path": str(kb_path)}
-            elif op == "list":
-                kb = EntityKnowledgeBase.load(kb_path)
-                result = kb.search("", category=args.get("category"), status=args.get("status"))
-            elif op == "search":
-                kb = EntityKnowledgeBase.load(kb_path)
-                result = kb.search(args["query"], category=args.get("category"))
-            else:
-                kb = EntityKnowledgeBase.load(kb_path)
-                sources = []
-                if args.get("source_title") or args.get("source_url"):
-                    sources.append(
-                        {
-                            "title": args.get("source_title") or args.get("source_url"),
-                            "url": args.get("source_url") or "",
-                        }
-                    )
-                result = kb.upsert_entry(
-                    {
-                        "entity_id": args["entity_id"],
-                        "category": args["category"],
-                        "canonical": args["canonical"],
-                        "short_names": args["short_names"],
-                        "acceptable_variants": args["variants"],
-                        "parent_unit": args.get("parent_unit"),
-                        "english_name": args.get("english_name"),
-                        "nuance_note": args.get("nuance", ""),
-                        "tags": args["tags"],
-                        "status": args["status"],
-                        "sources": sources,
-                    },
-                    save_disk=True,
-                )
-        elif name == "drafts":
-            from .storage import DraftArchiveStore
-
-            op = args["draft_op"]
-            store = DraftArchiveStore(args.get("archive_dir"))
-            if op == "list":
-                result = store.list_drafts(
-                    status=args.get("status"),
-                    account=args.get("account"),
-                    query=args.get("query"),
-                    limit=args["limit"],
-                )
-            elif op == "show":
-                result = store.get_draft(args["draft_id"])
-                if result is None:
-                    print(f"未找到草稿 {args['draft_id']}", file=sys.stderr)
-                    return 1
-            elif op == "search":
-                result = store.search_drafts(args["query"], limit=args["limit"])
-            elif op == "status":
-                result = store.set_status(args["draft_id"], args["status"])
-            elif op == "import-existing":
-                result = store.import_existing_output(
-                    args["output_dir"],
-                    raw_source=args.get("raw_source"),
-                    draft_id=args.get("draft_id"),
-                    note=args["note"],
-                )
-            elif op == "stage-to-brain":
-                from .search import UnifiedWeChatSearchEngine
-
-                engine = UnifiedWeChatSearchEngine(args.get("archive_dir"))
-                result = engine.stage_draft_to_brain(
-                    args["draft_id"],
-                    apply=args["apply"],
-                    tags=args["tags"],
-                    note=args["note"],
-                )
-            else:
-                result = store.refresh_draft(
-                    args["draft_id"],
-                    new_source=args.get("new_source"),
-                    force=args["force"],
-                    out_dir=args.get("out"),
-                    matrix_preset=args.get("matrix_preset"),
-                    download_assets=args["download_assets"],
-                    llm_provider=args.get("llm_provider"),
-                    llm_model=args.get("llm_model"),
-                    llm_base_url=args.get("llm_base_url"),
-                    llm_api_key_env=args.get("llm_api_key_env"),
-                    enable_search_tools=args["enable_search_tools"],
-                    annotate_evidence=args["annotate_evidence"],
-                    export_pdf=args["export_pdf"],
-                    save_kb_candidates=args["save_kb_candidates"],
-                    note=args["note"],
-                )
-        elif name == "pdf":
-            from .report import write_pdf_report
-
-            rep_path = args["report"]
-            raw = json.loads(rep_path.read_text(encoding="utf-8"))
-            base = args.get("base_dir") or rep_path.parent
-            pdf_out = write_pdf_report(raw, args["out"], base_dir=base)
-            result = {"pdf_path": str(pdf_out), "bytes": pdf_out.stat().st_size}
-        elif name == "mcp":
+        if name == "mcp":
             from .mcp_server import EditorialMCPServer
 
-            server = EditorialMCPServer(
-                archive_dir=args.get("archive_dir"),
-                kb_path=args["kb_path"],
-                rules_dir=args.get("rules_dir"),
-                default_organization=args.get("default_organization"),
-                mode=args["mode"],
-            )
-            server.serve_stdio()
+            EditorialMCPServer(**args).serve_stdio()
             return 0
-        elif name == "search":
-            from .search import UnifiedWeChatSearchEngine
-
-            op = args["search_op"]
-            engine = UnifiedWeChatSearchEngine(args.get("archive_dir"))
-            if op == "query":
-                result = engine.search(
-                    args["query"],
-                    queries=args.get("queries"),
-                    account=args.get("account"),
-                    year=args.get("year"),
-                    start_date=args.get("start_date"),
-                    end_date=args.get("end_date"),
-                    scope=args["scope"],
-                    limit=args["limit"],
-                    include_sogou=args["include_sogou"],
-                )
-            elif op == "account":
-                result = engine.search_account(
-                    args["account"],
-                    query=args["query"],
-                    year=args.get("year"),
-                    start_date=args.get("start_date"),
-                    end_date=args.get("end_date"),
-                    limit=args["limit"],
-                )
-            elif op == "sync-account":
-                result = engine.sync_account_cache(
-                    args["account"],
-                    year=args.get("year"),
-                    start_date=args.get("start_date"),
-                    end_date=args.get("end_date"),
-                    limit=args["limit"],
-                    tags=args["tags"],
-                )
-            elif op == "read":
-                result = engine.read_article(
-                    args["ref"],
-                    save=args["save"],
-                    allow_public_fetch=args["allow_public_fetch"],
-                    offset=args["offset"],
-                    max_chars=args["max_chars"],
-                    tags=args["tags"],
-                    note=args["note"],
-                )
-            elif op == "import-html":
-                result = engine.import_html_article(
-                    args["html_path"],
-                    source_url=args.get("source_url"),
-                    tags=args["tags"],
-                    note=args["note"],
-                )
-            elif op == "stage-to-brain":
-                result = engine.stage_article_to_brain(
-                    args["ref"],
-                    apply=args["apply"],
-                    tags=args["tags"],
-                    note=args["note"],
-                )
-            elif op == "export-archive":
-                result = engine.export_wechat_archive(args["ref"], args["out"])
-            elif op == "accounts":
-                result = engine.list_accounts()
-            elif op == "album":
-                result = engine.fetch_album(
-                    args["target"],
-                    album_id=args.get("album_id"),
-                    max_pages=args["max_pages"],
-                    account_hint=args["account"],
-                )
-            elif op == "fetch-browser":
-                url_list = list(args["urls"] or [])
-                if args.get("urls_file"):
-                    url_list.extend(
-                        ln.strip()
-                        for ln in args["urls_file"].read_text(encoding="utf-8").splitlines()
-                        if ln.strip() and not ln.strip().startswith("#")
-                    )
-                if args.get("from_album"):
-                    alb = engine.fetch_album(args["from_album"], max_pages=args["max_pages"])
-                    url_list.extend(h["url"] for h in alb.get("hits", []) if h.get("url"))
-                url_list = list(dict.fromkeys(url_list))[: max(1, args["limit"])]
-                result = engine.fetch_with_browser(
-                    url_list,
-                    headless=args["headless"],
-                    wait_human=args["wait_human"],
-                    delay_sec=args["delay"],
-                    download_assets=args["download_assets"],
-                    export_snapshot_root=args.get("snapshot_root"),
-                    tags=args["tags"],
-                    note=args["note"],
-                )
-            elif op == "status":
-                result = engine.health_status()
-            else:
-                result = engine.find_accounts(args["keyword"])
-        elif name == "semantic":
-            out_data = run_semantic_audit(
-                args["packet"],
-                args["out"],
-                provider=args["provider"],
-                model=args.get("model"),
-                base_url=args.get("base_url"),
-                api_key_env=args.get("api_key_env"),
-                timeout_sec=args["timeout"],
-                save_kb_candidates=args["save_kb_candidates"],
-                kb_path=args["kb_path"],
-                enable_search_tools=args["enable_search_tools"],
-                archive_dir=args.get("archive_dir"),
-            )
-            result = {
-                "provider": out_data["provider"],
-                "model": out_data["model"],
-                "issues_count": len(out_data["issues"]),
-                "rejected_issues_count": len(out_data["rejected_issues"]),
-                "reviews_count": len(out_data["reviews"]),
-                "entity_checks_count": len(out_data["entity_checks"]),
-                "search_trace_count": len(out_data.get("search_trace") or []),
-                "saved_kb_candidate_ids": out_data["saved_kb_candidate_ids"],
-                "out": str(args["out"]),
-            }
+        if name in ("run", "ingest", "render", "audit"):
+            result = _review(name, args, p)
         else:
-            out = args.pop("out")
-            source = args.pop("source", None)
-            if name == "run":
-                alternate = args.pop("input_source")
-                args.pop("json_summary")
-                if alternate and source and alternate != source:
-                    p.error("位置参数和 --input 的稿源不一致")
-                source = source or alternate
-            if name == "render":
-                snap = acquire(None, None, snapshot_dir=args["snapshot_dir"])
-                doc = component("parse", "parse_snapshot")(snap)
-                data = render(doc, snap, out, args["matrix_preset"])
-                write_data(data.to_dict(), out / "render_report.json")
-                result = {"cells": len(data.cells), "replay_mode": data.replay_mode}
-            elif name == "ingest":
-                snap = acquire(source, out, **args)
-                result = {"snapshot_dir": snap.snapshot_dir, "status": snap.status}
-            else:
-                if not source and not args["snapshot_dir"]:
-                    p.error("需提供稿源或 --snapshot-dir")
-                report = EditorialReviewPipeline().run(source, out, **args)
-                result = report.summary
+            result = _COMMANDS[name](args)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 1 if name == "doctor" and not result["ok"] else 0
     except (ValueError, OSError, RuntimeError, ImportError) as exc:
