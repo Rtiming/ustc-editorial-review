@@ -1,0 +1,91 @@
+{
+  "schema_version": 2,
+  "profile_id": "org_starlight_media",
+  "title": "星海新媒体中心审稿规则包（自定义示例）",
+  "revision": "0.1.0",
+  "layer": "organization",
+  "status": "active",
+  "extends": [
+    "common_editorial@1.2.0",
+    "platform_wechat_mp@1.2.0"
+  ],
+  "scope": {
+    "platforms": ["wechat_mp", "campus_web", "news_portal", "general_doc"],
+    "document_kinds": ["event_news", "event_preview", "recruitment", "public_notice", "general"],
+    "institution": null,
+    "organizations": ["星海新媒体中心", "星海青年新媒体中心"],
+    "case_ref": null,
+    "note": "演示如何用不到60行JSON定义团队自己的标准名称词表与文末署名要求。"
+  },
+  "sources": [
+    {
+      "source_id": "team-style-guide",
+      "kind": "organization_guideline",
+      "title": "星海新媒体中心日常发稿核对清单",
+      "location": "https://example.org/starlight-style-guide",
+      "published_on": "2027-01-01",
+      "accessed_on": "2027-01-02",
+      "sha256": null
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "org.starlight.terminology",
+      "revision": "0.1.0",
+      "statement": "核对本团队及常设栏目标准名称，避免简称误写。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "org_terminology",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.dict.org_terminology",
+      "params": {
+        "canonical_terms": [
+          {
+            "canonical": "星海青年新媒体中心",
+            "variants": ["星海新媒体部", "星海融媒部"]
+          },
+          {
+            "canonical": "青年读书季",
+            "variants": ["青年阅读季"]
+          }
+        ]
+      },
+      "source_refs": ["team-style-guide"],
+      "confirmation": {
+        "by": "编辑部词表",
+        "at": "2027-01-02"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.starlight.footer_credits",
+      "revision": "0.1.0",
+      "statement": "文末须注明编辑、排版、审核三项署名。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "release_readiness",
+      "category": "footer_credits",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.meta.footer_credits",
+      "params": {
+        "required_labels": ["编辑", "排版", "审核"]
+      },
+      "source_refs": ["team-style-guide"],
+      "confirmation": {
+        "by": "编辑部署名约定",
+        "at": "2027-01-02"
+      },
+      "valid_from": null,
+      "valid_until": null
+    }
+  ],
+  "pending_questions": []
+}

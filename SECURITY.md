@@ -2,7 +2,7 @@
 
 支持范围为最新公开版本。
 
-涉及凭据或微信临时参数泄漏、绕过人机验证、越权读取或私人稿件外发的问题，请使用仓库的[私密漏洞报告](https://github.com/Rtiming/ustc-editorial-review/security/advisories/new)，不要在公开Issue中上传真实稿件、预览链接、账号、Cookie、API Key或完整运行日志。
+涉及凭据或微信临时参数泄漏、绕过人机验证、越权读取或私人稿件外发的问题，请使用仓库的[私密漏洞报告](https://github.com/Rtiming/editorial-review/security/advisories/new)，不要在公开Issue中上传真实稿件、预览链接、账号、Cookie、API Key或完整运行日志。
 
 报告请附版本、操作系统、合成复现步骤、预期行为和实际行为；日志先删去敏感值。如果误公开了凭据，先在对应服务撤销或轮换，再联系维护者，仅删除Git文件不能撤销凭据。
 

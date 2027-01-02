@@ -1,43 +1,57 @@
-# ustc-editorial-review
+# editorial-review
 
 [中文](README.md) | English
 
-[![CI](https://github.com/Rtiming/ustc-editorial-review/actions/workflows/ci.yml/badge.svg)](https://github.com/Rtiming/ustc-editorial-review/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-2.5.0-orange.svg)](CHANGELOG.md)
+[![CI](https://github.com/Rtiming/editorial-review/actions/workflows/ci.yml/badge.svg)](https://github.com/Rtiming/editorial-review/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/badge/version-2.6.0-orange.svg)](CHANGELOG.md)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
-A lightweight pre-publication review assistant for Chinese campus news and WeChat posts. Feed in a WeChat or Xiumi preview link, Word document, Markdown, HTML or plain text to get a concise, prioritized list of editorial fixes and pre-publish reminders—no approval checkboxes or sign-off callbacks required inside the tool.
-
-This independent project is unaffiliated with the university. Follow your organization's own publishing workflow.
+A lightweight, organization-agnostic pre-publication review assistant for Chinese social media posts (WeChat MP, Xiumi) and web/news articles. Pass in a WeChat preview link, Xiumi link, public article URL, or local HTML/MHTML, Word, Markdown or plain-text file to get a one-page red-box-annotated editorial brief (`audit_brief.pdf`)—no approval checkboxes or sign-off callbacks required inside the tool.
 
 ## Install
 
-Use Python 3.10 or later. The last step is optional for text checks.
+Use Python 3.10 or later. The last step is optional for text-only checks.
 
 ```bash
-git clone https://github.com/Rtiming/ustc-editorial-review.git
-cd ustc-editorial-review
+git clone https://github.com/Rtiming/editorial-review.git
+cd editorial-review
 python -m pip install -e ".[render,docx]"
 python -m playwright install chromium
 ```
 
-## Quick start
+## Quick start & examples
 
-When `--out` is omitted, each review automatically creates a timestamped case directory and matches the organization rule profile from the publishing account.
+Try the bundled sample HTML post right away (see [`examples/`](examples/README.md) for custom rule-pack templates):
 
 ```bash
+editorial-review run examples/sample_post.html --org org_general_team --brief
+```
+
+Supported sources out of the box:
+
+```bash
+# WeChat MP article or temporary preview URL
+editorial-review run "https://mp.weixin.qq.com/s?..." --brief
+
+# Xiumi preview URL (*.xiumi.us / *.xiumius.cn with mobile light/dark rendering)
+editorial-review run "https://v.xiumi.us/board/v5/..." --brief
+
+# Any public web article / news portal / editor preview URL
+editorial-review run "https://news.example.org/post.html" --brief
+
+# Local HTML (including raw Xiumi/135 snippets), browser MHTML (.mhtml), Word (.docx), or Markdown (.md)
+editorial-review run saved_page.mhtml --brief
 editorial-review run draft.docx --skip-render --no-pdf --brief
-editorial-review run "<preview-url>" --brief
 ```
 
-To initialize a standalone team workspace on an advisor's or editorial desk computer:
+To initialize a standalone team workspace with your own custom organization profile:
 
 ```bash
-bash tools/bootstrap.sh --workspace ./editorial-workspace --org org_ustc_stgzw
+bash tools/bootstrap.sh --workspace ./editorial-workspace --create-org org_my_team --org-title "My Media Desk"
 ```
 
-The text pass checks wording, dates, names and links while respecting lyrical/poetic prose boundaries ("fix genuine errors; leave stylistic choices intact"). The full pass simulates phone widths and light/dark themes, decodes QR codes, annotates red-box visual evidence, and exports both a one-page modification brief (`audit_brief.pdf` / `audit_brief.md`) for writers and a full archival report (`audit_report.pdf` / `audit_report.html`). If you see `verification_required`, stop and use a copy saved after manual verification.
+If a page triggers an anti-bot gate (`verification_required`), the tool stops immediately—save the opened page locally as `.html` or `.mhtml` and pass the file instead.
 
 ## Read the review brief
 
@@ -67,12 +81,11 @@ editorial-review doctor --require-workspace
 
 Proceed only when the strict check exits with code 0. If `planes.workspace_plane.rules_source` shows `baseline` or `override`, check the binding, rule registry and entity list. Restore any missing files and keep draft storage outside the shared directory. See [workspace configuration](docs/架构设计与接口契约.md).
 
-| Publication | `--org` |
+| Scenario | `--org` |
 | --- | --- |
-| Student clubs | `org_ustc_stgzw` |
-| USTC Student Union | `org_ustc_xsh` (auto-detected on WeChat) |
-| Youth USTC and the Youth League committee | `org_ustc_qckd`, check current instructions first (auto-detected) |
-| Graduate volunteer teaching group | `org_ustc_yzjt` (auto-detected on WeChat) |
+| General WeChat / Xiumi / media team (default) | omit or `org_general_team` |
+| Your own custom organization profile | `org_<your_id>` (scaffolded via `workspace init --create-org`) |
+| Built-in university showcase profiles | `org_ustc_stgzw` / `org_ustc_xsh` / `org_ustc_yzjt` / `org_ustc_qckd` |
 
 See the [bundled rules](src/editorial_review/baseline_rules/) for general editing, WeChat and campus guidelines. Start with `org_template` to add an organization.
 
@@ -90,7 +103,7 @@ See the [bundled rules](src/editorial_review/baseline_rules/) for general editin
   "mcpServers": {
     "editorial-review": {
       "command": "editorial-review",
-      "args": ["mcp", "--mode", "review-only", "--default-org", "org_ustc_stgzw"]
+      "args": ["mcp", "--mode", "review-only", "--default-org", "org_general_team"]
     }
   }
 }

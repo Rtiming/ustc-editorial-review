@@ -459,7 +459,12 @@ def init_workspace(
         tpl["title"] = f"{org_title}推文与新闻稿审核专项"
         tpl["revision"] = "0.1.0"
         tpl["status"] = "draft"
-        tpl["extends"] = ["common_editorial@1.2.0", "ustc_campus_media@1.1.0", "platform_wechat_mp@1.2.0"]
+        if create_org_id.startswith("org_ustc_"):
+            tpl["extends"] = ["common_editorial@1.2.0", "ustc_campus_media@1.1.0", "platform_wechat_mp@1.2.0"]
+            tpl.setdefault("scope", {})["institution"] = "中国科学技术大学"
+        else:
+            tpl["extends"] = ["common_editorial@1.2.0", "platform_wechat_mp@1.2.0"]
+            tpl.setdefault("scope", {})["institution"] = None
         tpl.setdefault("scope", {})["organizations"] = [org_title]
         for rule in tpl.get("rules", []):
             if isinstance(rule.get("rule_id"), str):
@@ -571,7 +576,7 @@ def generate_mcp_config(
 
 def _check_chromium_ready() -> tuple[bool, str]:
     if importlib.util.find_spec("playwright") is None:
-        return False, "未安装 playwright 包（pip install 'ustc-editorial-review[render]'）"
+        return False, "未安装 playwright 包（pip install 'editorial-review[render]'）"
     # 离线快速检查常见 Playwright 浏览器缓存目录或系统 Chrome，不启动子进程以保持 <50ms 响应
     candidates: list[Path] = []
     env_pw = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "").strip()

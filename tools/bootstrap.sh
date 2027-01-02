@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# 推文与新闻稿审核工具（ustc-editorial-review）macOS / Linux 一键部署脚本
+# 推文、秀米与新闻稿审校工具（editorial-review）macOS / Linux 一键部署脚本
 # 支持 Tier 1（standalone 单机零配置层）与 Tier 2（team 独立工作区 + 视觉渲染 + review-only MCP 层）
 #
 # 示例：
 #   bash tools/bootstrap.sh
-#   bash tools/bootstrap.sh --workspace "$HOME/editorial-workspace" --org org_ustc_stgzw
+#   bash tools/bootstrap.sh --workspace "$HOME/editorial-workspace" --org org_general_team
+#   bash tools/bootstrap.sh --workspace "$HOME/editorial-workspace" --create-org org_my_team --org-title "星海新媒体中心"
 
 set -euo pipefail
 

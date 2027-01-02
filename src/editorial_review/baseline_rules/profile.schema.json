@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Rtiming/ustc-editorial-review/blob/main/src/editorial_review/baseline_rules/profile.schema.json",
+  "$id": "https://github.com/Rtiming/editorial-review/blob/main/src/editorial_review/baseline_rules/profile.schema.json",
   "title": "EditorialReviewProfile",
   "description": "团学推文与新闻稿模块化审核规则包 Schema（对齐报销规范库设计）",
   "type": "object",

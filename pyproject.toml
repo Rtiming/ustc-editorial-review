@@ -3,15 +3,15 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ustc-editorial-review"
+name = "editorial-review"
 dynamic = ["version"]
-description = "面向高校团学新媒体的推文、秀米与新闻稿发布前预审工具：确定性规则、真机渲染检测与大模型语义协查，人工签发不可替代"
+description = "中文推文、秀米、网页与新闻稿发前辅助审校工具：确定性规则、多端深浅色渲染检测与大模型语义协查"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
 authors = [{ name = "Rtiming" }]
-keywords = ["editorial-review", "wechat", "proofreading", "mcp", "ustc"]
+keywords = ["editorial-review", "wechat", "xiumi", "html", "proofreading", "mcp"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Natural Language :: Chinese (Simplified)",
@@ -44,8 +44,8 @@ editorial-review = "editorial_review.cli:main"
 ustc-editorial-review = "editorial_review.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/Rtiming/ustc-editorial-review"
-Issues = "https://github.com/Rtiming/ustc-editorial-review/issues"
+Homepage = "https://github.com/Rtiming/editorial-review"
+Issues = "https://github.com/Rtiming/editorial-review/issues"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

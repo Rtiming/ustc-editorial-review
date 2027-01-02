@@ -77,11 +77,11 @@ _SEARCH_TOOL_SCHEMAS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "ustc_kb_search",
-            "description": "检索中国科学技术大学本地专名知识库（一级学院、跨院科技英才班、校区、团学组织与核定口径）。",
+            "description": "检索本地机构与专名知识库（标准机构全称、下属部门/学院、栏目名称与核定口径）。",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string", "description": "关键词，如 华罗庚、少年班、支教队"},
+                    "query": {"type": "string", "description": "待核专名关键词"},
                 },
                 "required": ["query"],
             },
@@ -89,7 +89,7 @@ _SEARCH_TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
 ]
 
-_SYSTEM_PROMPT = """你是一名资深中国科学技术大学团学融媒体与校园新闻总编级审稿专家。
+_SYSTEM_PROMPT = """你是一名资深中文新媒体、公众号推文与新闻出版总编级审稿专家。
 请遵循成熟出版与新媒体三审三校的“错必改、疑则商、可改可不改坚决不改”原则，严格基于输入 JSON 中的 metadata、blocks（含 provenance、rhetorical_register 与配图）、semantic_signals、kb_matches、active_org_facts 和待核专名队列完成审校，只输出一个合法 JSON 对象。
 
 必须遵守的审稿铁律：

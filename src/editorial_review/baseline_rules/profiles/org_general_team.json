@@ -1,0 +1,100 @@
+{
+  "schema_version": 2,
+  "profile_id": "org_general_team",
+  "title": "通用新媒体编辑部推文与新闻稿审核包（开箱预设）",
+  "revision": "1.0.0",
+  "layer": "organization",
+  "status": "active",
+  "extends": [
+    "common_editorial@1.2.0",
+    "platform_wechat_mp@1.2.0"
+  ],
+  "scope": {
+    "platforms": [
+      "wechat_mp",
+      "campus_web",
+      "news_portal",
+      "general_doc"
+    ],
+    "document_kinds": [
+      "event_news",
+      "event_preview",
+      "recruitment",
+      "public_notice",
+      "feature_story",
+      "summary_report",
+      "general"
+    ],
+    "institution": null,
+    "organizations": [
+      "通用新媒体编辑部",
+      "general_team"
+    ],
+    "case_ref": null,
+    "note": "不绑定任何特定高校或单位，适用于各类公众号、秀米排版团队、院系/企业/政务新媒体编辑部开箱使用或作为自定义蓝本。"
+  },
+  "sources": [
+    {
+      "source_id": "general-newmedia-sop",
+      "kind": "organization_guideline",
+      "title": "中文新媒体与新闻稿发前编校通用实务基线",
+      "location": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=22EA6D162E4110E752259661E1A0D0A8",
+      "published_on": "2026-12-03",
+      "accessed_on": "2027-01-02",
+      "sha256": null,
+      "note": "结合GB/T 15834/15835标点数字规范与新媒体图文发布前要素核查。"
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "org.general_team.event_and_notice_essentials",
+      "revision": "1.0.0",
+      "statement": "活动预告、招募与征集稿须核对：1）标题“即将开启/正在进行”与报名起止日期自洽；2）导语概述与下文各组别/渠道门槛一致，写清主办主体、面向人群、具体时刻、参与入口及咨询方式；导语结语的抒情短句与修辞表达按“可改可不改坚决不改”保留原貌。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "warning",
+      "dimension": "fact",
+      "category": "missing_contest_essentials",
+      "fine_severity": "major",
+      "fix_effort": "needs_source",
+      "check_ref": "semantic.fact.general_event_essentials",
+      "source_refs": [
+        "general-newmedia-sop"
+      ],
+      "confirmation": {
+        "by": "通用新媒体活动与通知审校基线",
+        "at": "2027-01-02"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.general_team.terminology_dict",
+      "revision": "1.0.0",
+      "statement": "按团队词表核对本单位标准名称、品牌栏目与合作机构全称，拦截常见简称误写（可在 params.canonical_terms 中补充本团队词条）。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "org_terminology",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.dict.org_terminology",
+      "params": {
+        "canonical_terms": []
+      },
+      "source_refs": [
+        "general-newmedia-sop"
+      ],
+      "confirmation": {
+        "by": "通用新媒体专名词表接口",
+        "at": "2027-01-02"
+      },
+      "valid_from": null,
+      "valid_until": null
+    }
+  ],
+  "pending_questions": []
+}

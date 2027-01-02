@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "title": "团学推文与新闻稿审核规范库",
-  "revision": "0.5.0",
+  "revision": "0.6.0",
   "updated_on": "2027-01-02",
   "schema_path": "profile.schema.json",
   "knowledge_bases": [
@@ -69,6 +69,14 @@
       "path": "profiles/org_ustc_stgzw.json"
     },
     {
+      "profile_id": "org_general_team",
+      "title": "通用新媒体编辑部推文与新闻稿审核包（开箱预设）",
+      "layer": "organization",
+      "revision": "1.0.0",
+      "status": "active",
+      "path": "profiles/org_general_team.json"
+    },
+    {
       "profile_id": "org_ustc_xsh",
       "title": "中国科学技术大学学生会推文与新闻稿审核专项",
       "layer": "organization",
@@ -81,7 +89,7 @@
     {
       "template_id": "org_template",
       "profile_id": "org_example_replace_me",
-      "title": "<组织全称>推文与新闻稿审核专项（模板）",
+      "title": "<组织或账号名称>推文与新闻稿审核专项（模板）",
       "layer": "organization",
       "revision": "0.2.0",
       "status": "template",

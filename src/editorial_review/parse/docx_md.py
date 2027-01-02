@@ -279,6 +279,41 @@ def _parse_xiumi(doc: NormalizedDocument, data: Any) -> None:
     )
 
 
+_MAIN_ARTICLE_SELECTORS = (
+    "#js_content",
+    "article",
+    "[role='main']",
+    "main",
+    ".rich_media_content",
+    ".xiumi_content",
+    "._135editor",
+    ".article-content",
+    ".post-content",
+    ".entry-content",
+    ".news-content",
+    ".v_news_content",
+    ".trs_editor_view",
+)
+
+
+def _select_article_root(soup: BeautifulSoup, source_kind: str):
+    if source_kind == "web_article":
+        for sel in _MAIN_ARTICLE_SELECTORS:
+            node = soup.select_one(sel)
+            if node is not None and (node.get_text(strip=True) or node.find(("img", "svg"))):
+                return node
+        # 通用网页回退到 body 前剔除导航栏、侧栏等壳层噪音（不改动落盘的原始渲染 HTML）
+        if soup.body is not None:
+            for noise in soup.body.select("nav, aside, .sidebar, .breadcrumb, .navbar, .site-header, .site-footer"):
+                noise.decompose()
+            return soup.body
+    else:
+        js_node = soup.select_one("#js_content")
+        if js_node is not None and (js_node.get_text(strip=True) or js_node.find(("img", "svg"))):
+            return js_node
+    return soup.body or soup
+
+
 def parse_local_document(bundle: SnapshotBundle) -> NormalizedDocument:
     doc = document_from_bundle(bundle)
     if bundle.status != "ok" or not bundle.sanitized_file:
@@ -288,17 +323,42 @@ def parse_local_document(bundle: SnapshotBundle) -> NormalizedDocument:
         _parse_docx(doc, path.read_bytes())
     elif bundle.source_kind == "xiumi_preview" and path.suffix == ".json":
         _parse_xiumi(doc, json.loads(path.read_bytes()))
-    elif bundle.source_kind in {"html", "xiumi_preview"}:
+        replay_name = bundle.extra.get("replay_html_file")
+        if isinstance(replay_name, str) and replay_name:
+            replay_file = snapshot_path(bundle, replay_name)
+            if replay_file.is_file():
+                doc.sanitized_html_path = str(replay_file)
+    elif bundle.source_kind in {"html", "mhtml", "xiumi_preview", "web_article"}:
         doc.sanitized_html_path = str(path)
         soup = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
+        og_title = metadata_tag(soup, "og:title")
         heading = soup.find("h1")
-        title = heading if heading is not None else soup.title
-        doc.metadata = DocumentMetadata(
-            title=title.get_text(" ", strip=True) if title is not None else "",
-            digest=metadata_tag(soup, "description") or "",
-            author=metadata_tag(soup, "author") or "",
+        title_node = heading if heading is not None else soup.title
+        title_txt = (
+            (heading.get_text(" ", strip=True) if heading is not None else "")
+            or og_title
+            or (title_node.get_text(" ", strip=True) if title_node is not None else "")
         )
-        extract_html(doc, soup, soup.body or soup)
+        doc.metadata = DocumentMetadata(
+            title=scrub_text(title_txt),
+            digest=scrub_text(metadata_tag(soup, "og:description") or metadata_tag(soup, "description") or ""),
+            author=scrub_text(metadata_tag(soup, "author") or metadata_tag(soup, "og:article:author") or ""),
+            account_name=scrub_text(metadata_tag(soup, "og:site_name") or ""),
+            cover_url=safe_url(metadata_tag(soup, "og:image") or ""),
+        )
+        pub_raw = metadata_tag(soup, "article:published_time") or metadata_tag(soup, "og:release_date")
+        if pub_raw:
+            from .wechat_html import _iso
+
+            doc.metadata.publish_time_iso = _iso(pub_raw)
+        root_node = _select_article_root(soup, bundle.source_kind)
+        extract_html(doc, soup, root_node)
+        if not doc.metadata.title:
+            first_head = next(
+                (b.text.strip() for b in doc.blocks if b.role in ("heading", "subheading") and b.text.strip()), ""
+            )
+            first_short = next((b.text.strip() for b in doc.blocks[:3] if 2 <= len(b.text.strip()) <= 42), "")
+            doc.metadata.title = first_head or first_short
     else:
         _parse_plain(doc, path.read_text(encoding="utf-8"), markdown=bundle.source_kind == "markdown")
     doc.extra["body_found"] = bool(doc.blocks) or bool(doc.stats.get("image_node_count"))

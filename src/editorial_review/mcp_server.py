@@ -23,25 +23,24 @@ from .pipeline import EditorialReviewPipeline
 from .report.json_exporter import clean_data, write_data
 from .storage import DraftArchiveStore
 
-SERVER_INFO_FULL = {"name": "ustc-editorial-review", "version": __version__}
-SERVER_INFO_REVIEW_ONLY = {"name": "ustc-editorial-review-audit", "version": __version__}
+SERVER_INFO_FULL = {"name": "editorial-review", "version": __version__}
+SERVER_INFO_REVIEW_ONLY = {"name": "editorial-review-audit", "version": __version__}
 PROTOCOL_VERSION = "2024-11-05"
 
 REVIEW_MCP_TOOLS: list[dict[str, Any]] = [
     {
         "name": "editorial_review_run",
         "description": (
-            "对微信公众号推文/预览链接、本地 HTML、Word(.docx) 或 Markdown 稿件执行全自动初审："
-            "下载正文与全部图片、按中科大+团学+政治表述+社团名录规范离线核查、用本机浏览器模拟手机浅色/深色排版与二维码检测、"
-            "生成带红框标注的证据截图与 A4 出版级 PDF/HTML/Markdown 审稿单，并自动归档至本机草稿库。"
-            "返回结构化问题清单、semantic_review_packet 路径、待核配图路径及报告文件路径。"
+            "对微信公众号推文/预览链接、秀米预览链接、通用新闻/文章网页 URL、本地 HTML/MHTML、Word(.docx) 或 Markdown 稿件执行全自动预审："
+            "下载正文与配图、按启用规则包离线核查、用本机浏览器模拟手机浅色/深色排版与二维码检测、"
+            "生成带红框标注的证据截图与一页精简意见单 PDF（audit_brief.pdf）及完整报告。"
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "source": {
                     "type": "string",
-                    "description": "微信公众号推文/临时预览 URL，或本机 .html / .docx / .md / .txt 文件路径",
+                    "description": "微信推文/预览 URL、秀米 URL、通用网页 URL，或本机 .html / .mhtml / .docx / .md / .txt 文件路径",
                 },
                 "out_dir": {
                     "type": "string",

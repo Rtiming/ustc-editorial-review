@@ -492,3 +492,151 @@ def test_svg_title_and_footer_contrast_calibration_and_concise_exporters(tmp_pat
     brief_html, _ = build_brief_printable_html(report, tmp_path)
     assert "一页精简版" in brief_html and "□" not in brief_html
     _ = write_pdf_report  # 确认导入可用
+
+
+def test_universal_rules_no_ustc_lockin_and_sample_post(tmp_path):
+    from editorial_review.pipeline import EditorialReviewPipeline
+
+    # 1. 默认无 --org 时仅加载通用基线，不自动强加 ustc_campus_media
+    default_bundle = load_rule_bundle()
+    applied_ids = {p["profile_id"] for p in default_bundle.profiles_applied}
+    assert "common_editorial" in applied_ids
+    assert "platform_wechat_mp" in applied_ids
+    assert "ustc_campus_media" not in applied_ids
+    assert not any(r.rule_id.startswith("ustc.") for r in default_bundle.rules)
+
+    # 2. 通用新媒体编辑部开箱预设 org_general_team 可直接使用且不含特定学校规则
+    gen_bundle = load_rule_bundle(organization="org_general_team")
+    gen_applied = {p["profile_id"] for p in gen_bundle.profiles_applied}
+    assert "org_general_team" in gen_applied
+    assert "ustc_campus_media" not in gen_applied
+
+    # 3. 仓库内置 examples/sample_post.html 全链路试跑验证
+    repo_root = Path(__file__).resolve().parents[1]
+    sample_html = repo_root / "examples" / "sample_post.html"
+    sample_custom = repo_root / "examples" / "custom_org_profile.json"
+    assert sample_html.is_file() and sample_custom.is_file()
+
+    out_dir = tmp_path / "sample_out"
+    rep = EditorialReviewPipeline().run(
+        str(sample_html),
+        out_dir,
+        organization="org_general_team",
+        skip_render=True,
+        export_pdf=False,
+        auto_archive=False,
+    )
+    cats = {i.category for i in rep.issues}
+    assert "word_usage" in cats  # 截止目前 -> 截至目前
+    assert "unresolved_choice_placeholder" in cats  # 【东馆报告厅/西馆研讨室】
+    assert "date_range_dash" in cats  # —— -> —
+    assert "date_weekday" in cats or "weekday" in cats  # 2027-01-05 星期三错写
+    assert "enumerated_count_mismatch" in cats  # 三个方向只列2项
+    assert rep.content_context["lyrical_block_count"] == 6
+
+
+def test_xiumi_all_domains_web_article_mhtml_and_html_fragment(tmp_path):
+    from email.mime.image import MIMEImage
+    from email.mime.multipart import MIMEMultipart
+    from email.mime.text import MIMEText
+    from io import BytesIO
+
+    from PIL import Image
+
+    from editorial_review.ingest import ingest_source
+    from editorial_review.ingest.xiumi import is_xiumi_host
+    from editorial_review.parse import parse_snapshot
+
+    # 1. 秀米全子域名识别与离线渲染 HTML 合成
+    assert is_xiumi_host("v.xiumi.us")
+    assert is_xiumi_host("h5.xiumi.us")
+    assert is_xiumi_host("b.xiumi.us")
+    assert is_xiumi_host("dl.xiumius.cn")
+    assert not is_xiumi_host("evil-xiumi.us")
+
+    xiumi_json = tmp_path / "xiumi_tree.json"
+    xiumi_json.write_text(
+        json.dumps(
+            {
+                "title": "秀米多端渲染测试",
+                "components": [{"html": "<section><p>秀米卡片正文</p></section>"}],
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    xbundle = ingest_source(str(xiumi_json), tmp_path / "xiumi_snap", download_assets=False)
+    xdoc = parse_snapshot(xbundle)
+    assert xdoc.source_kind == "xiumi_preview"
+    assert xdoc.sanitized_html_path and Path(xdoc.sanitized_html_path).is_file()
+    assert "秀米卡片正文" in Path(xdoc.sanitized_html_path).read_text(encoding="utf-8")
+
+    # 2. 通用网页链接适配器（剥离 <nav> 壳层提取 <article> 正文，且遇到验证码页立即停止）
+    web_html = tmp_path / "portal.html"
+    web_html.write_text(
+        "<!doctype html><html><head><meta property='og:title' content='门户新闻标题'>"
+        "<meta property='og:site_name' content='示例新闻网'></head><body>"
+        "<nav><a href='/'>首页导航噪音</a></nav>"
+        "<article><h1>门户新闻标题</h1><p>这是一篇通用网页新闻正文。</p></article></body></html>",
+        encoding="utf-8",
+    )
+    wbundle = ingest_source(
+        "https://news.example.org/2027/01/post.html",
+        tmp_path / "web_snap",
+        from_html=str(web_html),
+        download_assets=False,
+    )
+    wdoc = parse_snapshot(wbundle)
+    assert wdoc.source_kind == "web_article"
+    assert wdoc.metadata.account_name == "示例新闻网"
+    assert "通用网页新闻正文" in wdoc.full_text
+    assert "首页导航噪音" not in wdoc.full_text
+
+    gate_html = tmp_path / "challenge.html"
+    gate_html.write_text(
+        "<html><body><div class='cf-turnstile'></div><p>Verify you are human</p></body></html>",
+        encoding="utf-8",
+    )
+    gbundle = ingest_source(
+        "https://news.example.org/protected",
+        tmp_path / "gate_snap",
+        from_html=str(gate_html),
+        download_assets=False,
+    )
+    assert gbundle.status == "verification_required"
+
+    # 3. 浏览器另存为单文件 MHTML (.mhtml) 归档解包 + 纯 HTML 片段自动补全
+    png_buf = BytesIO()
+    Image.new("RGB", (16, 12), "navy").save(png_buf, "PNG")
+    mhtml_msg = MIMEMultipart("related")
+    mhtml_msg["Snapshot-Content-Location"] = "https://editor.example.org/preview/1"
+    html_part = MIMEText(
+        "<html><head><title>MHTML存档稿</title></head><body><p>归档正文段落</p><img src='cid:img001'></body></html>",
+        "html",
+        "utf-8",
+    )
+    html_part["Content-Location"] = "https://editor.example.org/preview/1"
+    img_part = MIMEImage(png_buf.getvalue(), _subtype="png")
+    img_part["Content-ID"] = "<img001>"
+    img_part["Content-Location"] = "https://editor.example.org/assets/banner.png"
+    mhtml_msg.attach(html_part)
+    mhtml_msg.attach(img_part)
+
+    mhtml_file = tmp_path / "saved.mhtml"
+    mhtml_file.write_bytes(mhtml_msg.as_bytes())
+    mbundle = ingest_source(str(mhtml_file), tmp_path / "mhtml_snap", download_assets=False)
+    mdoc = parse_snapshot(mbundle)
+    assert mdoc.metadata.title == "MHTML存档稿"
+    assert "归档正文段落" in mdoc.full_text
+    assert any(a.status == "downloaded" and a.width == 16 for a in mdoc.assets)
+
+    frag_file = tmp_path / "135_snippet.html"
+    frag_file.write_text(
+        "<section class='_135editor'><p>无外壳富文本片段标题</p><p>第二段内容。</p></section>", encoding="utf-8"
+    )
+    fbundle = ingest_source(str(frag_file), tmp_path / "frag_snap", download_assets=False)
+    fdoc = parse_snapshot(fbundle)
+    assert fdoc.metadata.title == "无外壳富文本片段标题"
+    assert fdoc.sanitized_html_path and "<meta name='viewport'" in Path(fdoc.sanitized_html_path).read_text(
+        encoding="utf-8"
+    )

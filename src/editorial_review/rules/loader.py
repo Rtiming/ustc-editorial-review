@@ -88,10 +88,22 @@ def load_rule_bundle(
         rules_dir=str(root),
     )
     visited, visiting, merged, definitions, org_defs = set(), set(), {}, {}, {}
+
+    def _is_universal_base_profile(key_ref: str) -> bool:
+        ent = index[key_ref]
+        if ent["layer"] == "platform":
+            return True
+        if ent["layer"] != "common":
+            return False
+        prof_data = json.loads((root / ent["path"]).read_text(encoding="utf-8"))
+        # 绑定了特定高校/机构的 common 扩展包（如 ustc_campus_media）仅在显式引用或被对应组织包 extends 时加载，
+        # 默认无 --org 审稿保持纯通用中文新媒体规则，不把单一学校口径强加给所有用户。
+        return not bool((prof_data.get("scope") or {}).get("institution"))
+
     selected = (
         list(profile_ids)
         if profile_ids is not None
-        else [key for key in latest.values() if index[key]["layer"] in ("platform", "common")]
+        else [key for key in latest.values() if _is_universal_base_profile(key)]
     )
     org_ref = organization
     if organization and organization not in latest and organization not in index:

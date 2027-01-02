@@ -22,7 +22,7 @@ from typing import Any
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_DEST = REPO / "src" / "editorial_review" / "baseline_rules"
 PUBLIC_SCHEMA_ID = (
-    "https://github.com/Rtiming/ustc-editorial-review/blob/main/src/editorial_review/baseline_rules/profile.schema.json"
+    "https://github.com/Rtiming/editorial-review/blob/main/src/editorial_review/baseline_rules/profile.schema.json"
 )
 INTERNAL_LOCATION = "内部参考资料（未随公开版发布）"
 

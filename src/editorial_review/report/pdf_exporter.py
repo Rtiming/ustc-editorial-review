@@ -430,11 +430,11 @@ def build_printable_html(
     sha_short = str(d.get("snapshot_sha256") or "")[:16]
     parts.append(
         "<header class='doc-header'>"
-        "<div class='doc-kicker'>中国科学技术大学团学融媒体 · 自动化审稿与质检报告（v2）</div>"
+        "<div class='doc-kicker'>中文推文、秀米与新闻稿 · 自动化审校与质检报告</div>"
         f"<h1 class='doc-title'>{_esc(d.get('document_title') or '未命名文稿')}</h1>"
         "<div class='doc-meta'>"
         f"<span>发布渠道：<b>{_esc(d.get('target_platform') or '—')}</b></span>"
-        f"<span>适用组织：<b>{_esc(d.get('organization') or '通用校级规范')}</b></span>"
+        f"<span>适用规则包：<b>{_esc(d.get('organization') or '通用新媒体规范')}</b></span>"
         f"<span>稿件形态：<b>{_esc(auth_label)}</b></span>"
         f"<span>快照指纹：<span class='mono'>{_esc(sha_short or '—')}</span></span>"
         f"<span>生成时间：{_esc(gen_time or '—')}</span>"
@@ -478,7 +478,7 @@ def build_printable_html(
     # 4. 二维总览表（种类 × 轻重缓急）
     parts.append(
         "<div class='section-head'><h2>一、问题种类 × 轻重缓急总览</h2>"
-        "<span class='section-sub'>参考 CY/T 266—2023 差错分级 · 宣字〔2025〕8/9号 · 发版门禁 P0–P3</span></div>"
+        "<span class='section-sub'>参考 CY/T 266—2023 差错分级 · GB/T 15834/15835 · P0–P3 分流</span></div>"
     )
     parts.append(
         "<table><thead><tr>"
@@ -758,8 +758,8 @@ def build_printable_html(
     ent_queue = d.get("entity_verification_queue") or []
     if kb_hits or ent_queue:
         parts.append(
-            "<div class='section-head'><h2>七、中国科大专名知识库核查与待核队列</h2>"
-            "<span class='section-sub'>已核实口径自动复用 · 新出现院系/实验室/英才班/嘉宾送AI代理或人工核实</span></div>"
+            "<div class='section-head'><h2>七、专名知识库核查与待核队列</h2>"
+            "<span class='section-sub'>已核实专名自动复用 · 新出现机构/栏目/嘉宾送AI代理或人工核实</span></div>"
         )
         if kb_hits:
             parts.append(
@@ -906,13 +906,13 @@ def write_pdf_report(
     header_tpl = (
         "<div style='width:100%;font-size:7.5pt;color:#64748B;padding:0 12mm;"
         "display:flex;justify-content:space-between;font-family:PingFang SC,Microsoft YaHei,sans-serif;'>"
-        "<span>中国科大团学推文与新闻稿审核报告</span>"
+        "<span>推文与新闻稿发前审校报告</span>"
         f"<span>{_esc(title_short)}</span></div>"
     )
     footer_tpl = (
         "<div style='width:100%;font-size:7.5pt;color:#64748B;padding:0 12mm;"
         "display:flex;justify-content:space-between;font-family:PingFang SC,Microsoft YaHei,sans-serif;'>"
-        "<span>分级分类依据：CY/T 266—2023 · 宣字〔2025〕8/9号 · P0–P3 处置门禁</span>"
+        "<span>分级分类依据：CY/T 266—2023 · GB/T 15834/15835 · P0–P3 轻重缓急分流</span>"
         "<span>第 <span class='pageNumber'></span> / <span class='totalPages'></span> 页</span></div>"
     )
 
@@ -1038,7 +1038,7 @@ def build_brief_printable_html(
         f"<title>审稿意见单 · {_esc(d.get('document_title') or '未命名文稿')}</title>",
         f"<style>{_BRIEF_CSS}</style></head><body>",
         "<header class='hdr'><div>"
-        "<div class='kicker'>中国科大团学新媒体 · 审稿意见单（一页精简版）</div>"
+        "<div class='kicker'>新媒体与新闻稿 · 审稿意见单（一页精简版）</div>"
         f"<div class='title'>{_esc(d.get('document_title') or '未命名文稿')}</div>"
         f"<div class='meta'>发布账号：<b>{_esc(acc)}</b>　｜　审校日期：{_esc(gen_date)}"
         f"　｜　修改项：正文 <b>{len(c_items)}</b> 项 · 版式 <b>{len(l_items)}</b> 项</div>"

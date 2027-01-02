@@ -102,7 +102,7 @@ def _detect_lyrical_blocks(blocks: list[ContentBlock], footer_start: int) -> lis
         non_empty.append((idx, b, txt))
 
     def is_verse_line(b: ContentBlock, txt: str) -> bool:
-        if b.in_svg_foreign_object or "\n" in txt:
+        if b.role in ("heading", "subheading") or b.in_svg_foreign_object or "\n" in txt:
             return False
         n = len(txt)
         if n < 3 or n > 28:

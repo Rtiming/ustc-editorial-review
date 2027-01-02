@@ -21,17 +21,33 @@ from .base import (
     check_public_url,
     check_web_url,
     fetch,
+    is_verification_page,
     new_bundle,
     save_bundle,
     save_payload,
     scrub_data,
     scrub_text,
+    snapshot_path,
     text_secrets,
     url_secrets,
+    write_private,
 )
 from .wechat_mp import html_references, resource_url, static_fields
 
-_XIUMI = frozenset({"v.xiumius.cn", "a.xiumius.cn", "r.xiumius.cn", "v.xiumi.us"})
+_XIUMI = frozenset({"v.xiumius.cn", "a.xiumius.cn", "r.xiumius.cn", "v.xiumi.us", "xiumi.us", "xiumius.cn"})
+
+
+def is_xiumi_host(hostname: str | None) -> bool:
+    host = (hostname or "").lower().rstrip(".")
+    return host in _XIUMI or host.endswith((".xiumi.us", ".xiumius.cn"))
+
+
+def _check_xiumi_url(url: str) -> None:
+    check_web_url(url)
+    if not is_xiumi_host(urlsplit(url).hostname):
+        raise ValueError("不支持的秀米域名")
+
+
 XIUMI_IMAGE_KEYS = {"src", "data-src", "image", "image_url", "img", "img_url"}
 _CONTENT_KEYS = {
     "content",
@@ -99,10 +115,41 @@ def _json_bytes(raw: bytes) -> bytes:
     return result
 
 
+def synthesize_xiumi_replay_html(value: Any, base: str = "") -> str:
+    """将秀米 JSON 结构树合成为可供本机离线浏览器做多视口/深浅色排版渲染的 HTML5 页面。"""
+    from html import escape
+
+    title = ""
+    if isinstance(value, dict) and isinstance(value.get("title"), str):
+        title = value["title"].strip()
+    fragments: list[str] = []
+    for kind, item, _ in xiumi_content(value):
+        if kind == "html":
+            fragments.append(item)
+        elif kind == "image":
+            img_url = escape(resource_url(item, base), quote=True)
+            fragments.append(
+                f'<p style="margin:0"><img src="{img_url}" style="max-width:100%;height:auto;display:block"></p>'
+            )
+        elif kind == "text":
+            fragments.append(f"<p>{escape(item)}</p>")
+    body_inner = "\n".join(fragments)
+    return (
+        "<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+        f"<title>{escape(title)}</title>"
+        "<style>html,body{margin:0;padding:0;background:#fff;color:#222;"
+        "font-family:'PingFang SC','Microsoft YaHei',sans-serif;line-height:1.6}"
+        "#js_content{max-width:677px;margin:0 auto;padding:12px 14px;box-sizing:border-box}"
+        "#js_content img{max-width:100% !important;height:auto !important}</style>"
+        f"</head><body><div id='js_content' class='xiumi-replay-root'>{body_inner}</div></body></html>"
+    )
+
+
 class XiumiPreviewAdapter(SourceAdapter):
     def can_handle(self, source: str) -> bool:
         parts = urlsplit(source)
-        return (parts.scheme in {"http", "https"} and parts.hostname in _XIUMI) or (
+        return (parts.scheme in {"http", "https"} and is_xiumi_host(parts.hostname)) or (
             not parts.scheme and Path(source).suffix.lower() == ".json"
         )
 
@@ -122,11 +169,14 @@ class XiumiPreviewAdapter(SourceAdapter):
             local = Path(from_html or source).resolve() if from_html or not online else None
             base = source if online else ""
             if local is None:
-                raw, _, bundle.http_status, base = fetch(source, lambda url: check_web_url(url, _XIUMI))
+                raw, _, bundle.http_status, base = fetch(source, _check_xiumi_url)
             else:
                 raw = local.read_bytes()
             if raw.lstrip(b"\xef\xbb\xbf \r\n\t").startswith(b"<"):
                 markup = raw.decode("utf-8-sig", errors="replace")
+                if is_verification_page(markup, base):
+                    bundle.status = "verification_required"
+                    return save_bundle(bundle)
                 secrets |= text_secrets(markup)
                 soup = BeautifulSoup(markup, "html.parser")
                 _, data = static_fields(
@@ -139,16 +189,19 @@ class XiumiPreviewAdapter(SourceAdapter):
                 show_info = data.get("showInfo")
                 target = show_info.get("show_data_url") if isinstance(show_info, dict) else None
                 if not isinstance(target, str) or not target:
-                    if local is None:
+                    has_dom_body = bool(
+                        (soup.body and soup.body.get_text(strip=True)) or soup.find(("img", "svg", "section", "p"))
+                    )
+                    if not has_dom_body:
                         raise ValueError("预览页缺少结构树地址")
-                    # 无结构树入口的离线稿可能是导出的成品HTML，保留它的实际版面。
+                    # 静态导出或服务端直出的秀米 HTML 页直接保留实际版面与资源引用
                     save_payload(bundle, "raw_sanitized.html", raw, scrub_text(markup, secrets).encode())
                     bundle.extra["base_url"] = scrub_text(base.split("?", 1)[0], secrets)
                     bundle.assets = AssetStore(bundle.snapshot_dir).collect(
                         html_references(soup, base, wechat=False),
                         download=download_assets,
                         secrets=secrets,
-                        local_root=local.parent,
+                        local_root=local.parent if local else None,
                     )
                     return save_bundle(bundle)
                 if local is not None:
@@ -171,6 +224,9 @@ class XiumiPreviewAdapter(SourceAdapter):
             secrets |= text_secrets(payload.decode("utf-8-sig"))
             clean = scrub_data(data, secrets)
             save_payload(bundle, "xiumi_show.json", raw, json.dumps(clean, ensure_ascii=False).encode())
+            replay_html = scrub_text(synthesize_xiumi_replay_html(clean, base), secrets)
+            write_private(snapshot_path(bundle, "xiumi_replay.html"), replay_html.encode("utf-8"))
+            bundle.extra["replay_html_file"] = "xiumi_replay.html"
             bundle.extra["base_url"] = scrub_data(base.split("?", 1)[0], secrets)
             bundle.assets = AssetStore(bundle.snapshot_dir).collect(
                 xiumi_references(data, base),

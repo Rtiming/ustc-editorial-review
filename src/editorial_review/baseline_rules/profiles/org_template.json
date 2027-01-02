@@ -1,39 +1,43 @@
 {
   "schema_version": 2,
   "profile_id": "org_example_replace_me",
-  "title": "<组织全称>推文与新闻稿审核专项（模板）",
+  "title": "<组织或账号名称>推文与新闻稿审核专项（模板）",
   "revision": "0.2.0",
   "layer": "organization",
   "status": "template",
   "extends": [
     "common_editorial@1.2.0",
-    "ustc_campus_media@1.1.0",
     "platform_wechat_mp@1.2.0"
   ],
   "scope": {
     "platforms": [
       "wechat_mp",
+      "campus_web",
+      "news_portal",
       "general_doc"
     ],
     "document_kinds": [
       "event_news",
       "event_preview",
       "recruitment",
-      "public_notice"
+      "public_notice",
+      "feature_story",
+      "summary_report",
+      "general"
     ],
-    "institution": "中国科学技术大学",
+    "institution": null,
     "organizations": [
-      "<填写精确组织全称，不靠相似名自动绑定>"
+      "<填写精确组织或公众号名称>"
     ],
     "case_ref": null,
-    "note": "仅登记本组织相对通用规范的真实差异，每条须给来源；平台红线不可在此豁免"
+    "note": "通用组织规则模板（不绑定特定高校或单位）；仅登记本团队相对通用规范的专属词表、署名格式与栏目要素"
   },
   "sources": [
     {
       "source_id": "org-source-placeholder",
       "kind": "organization_guideline",
-      "title": "<替换为本组织审核手册、老师口头/聊天要求或已确认范例>",
-      "location": "<填写相对路径、chat://来源或日期说明>",
+      "title": "<替换为本团队编校手册、审稿约定或历史定稿范例>",
+      "location": "https://example.org/editorial-guideline",
       "published_on": null,
       "accessed_on": null,
       "sha256": null
@@ -43,7 +47,7 @@
     {
       "rule_id": "org.example.footer_credits_format",
       "revision": "0.2.0",
-      "statement": "示例：文末须按本组织固定顺序注明文案、摄影、排版、责编、审核（按实际要求替换）。",
+      "statement": "示例：核对文末是否按本号惯例注明编辑/文案、排版、审核等署名。",
       "authority": "organization_rule",
       "status": "candidate",
       "mode": "deterministic_offline",
@@ -51,7 +55,7 @@
       "check_ref": "offline.meta.footer_credits",
       "params": {
         "required_labels": [
-          "文案",
+          "编辑",
           "排版",
           "审核"
         ]
@@ -65,20 +69,19 @@
       "dimension": "release_readiness",
       "category": "footer_credits",
       "fine_severity": "minor",
-      "fix_effort": "human_decision"
+      "fix_effort": "local_edit"
     },
     {
       "rule_id": "org.example.canonical_org_names",
       "revision": "0.2.0",
-      "statement": "示例：核对本组织全称、常用简称、届次/分队称谓及固定项目名拼写。",
+      "statement": "示例：核对本机构标准全称、固定简称及品牌栏目拼写，拦截常见误写。",
       "authority": "organization_rule",
       "status": "candidate",
       "mode": "deterministic_offline",
       "severity": "warning",
       "check_ref": "offline.dict.org_terminology",
       "params": {
-        "canonical_terms": [],
-        "forbidden_variants": []
+        "canonical_terms": []
       },
       "source_refs": [
         "org-source-placeholder"
@@ -87,12 +90,12 @@
       "valid_from": null,
       "valid_until": null,
       "dimension": "language",
-      "category": "organization_names",
+      "category": "org_terminology",
       "fine_severity": "minor",
       "fix_effort": "local_edit"
     }
   ],
   "pending_questions": [
-    "补齐本组织真实署名模板、固定栏目格式、三审角色流转和专属高频易错专名词表。"
+    "按团队实际需求补充 canonical_terms 易错专名词表与文末署名字段。"
   ]
 }

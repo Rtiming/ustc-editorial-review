@@ -11,7 +11,9 @@ from .wechat_html import parse_wechat_html
 
 
 def parse_snapshot(bundle: SnapshotBundle) -> NormalizedDocument:
-    wechat = bundle.source_kind in {"wechat_mp_article", "wechat_mp_preview"}
+    wechat = bundle.source_kind in {"wechat_mp_article", "wechat_mp_preview"} or bool(
+        bundle.extra.get("is_wechat_dom") and bundle.sanitized_file == "raw_sanitized.html"
+    )
     doc = parse_wechat_html(bundle) if wechat else parse_local_document(bundle)
     counts = [sum(not char.isspace() for char in block.text) for block in doc.blocks]
     fonts = Counter(

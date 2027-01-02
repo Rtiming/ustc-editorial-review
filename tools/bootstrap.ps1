@@ -1,11 +1,11 @@
 ﻿<#
 .SYNOPSIS
-  推文与新闻稿审核工具（ustc-editorial-review）Windows PowerShell 一键部署脚本
+  推文、秀米与新闻稿审校工具（editorial-review）Windows PowerShell 一键部署脚本
 .DESCRIPTION
-  面向指导教师办公电脑、团学编辑部或独立审稿机器，自动安装 Python 依赖、Playwright Chromium、
+  面向编辑部或独立审稿电脑，自动安装 Python 依赖、Playwright Chromium、
   初始化独立业务工作区（与草稿运行态物理分离），输出纯本地 review-only MCP 配置并执行 doctor 验收。
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File tools\bootstrap.ps1 -Workspace "$HOME\Documents\推文审核工作区" -Org org_ustc_stgzw
+  powershell -ExecutionPolicy Bypass -File tools\bootstrap.ps1 -Workspace "$HOME\Documents\推文审核工作区" -Org org_general_team
 #>
 
 param(

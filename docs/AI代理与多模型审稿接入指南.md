@@ -172,7 +172,7 @@ editorial-review search export-archive <article_id> --out /path/to/archive_dir
 
 ### 3. 启用外部通道（可选）
 
-在本机配置文件 `~/.config/ustc-editorial-review/config.json`（Windows 为 `%APPDATA%/ustc-editorial-review/config.json`）中填写命令数组或字符串；也可用环境变量 `EDITORIAL_BRAIN_MCP_CMD`、`EDITORIAL_WEMP_MCP_CMD` 临时覆盖。未配置时两条通道报告“未配置”并自动跳过，不发起任何网络连接。
+在本机配置文件 `~/.config/editorial-review/config.json`（Windows 为 `%APPDATA%/editorial-review/config.json`，平滑兼容旧 `ustc-editorial-review` 目录）中填写命令数组或字符串；也可用环境变量 `EDITORIAL_BRAIN_MCP_CMD`、`EDITORIAL_WEMP_MCP_CMD` 临时覆盖。未配置时两条通道报告“未配置”并自动跳过，不发起任何网络连接。
 
 ```json
 {

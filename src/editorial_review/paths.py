@@ -16,7 +16,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-APP_NAME = "ustc-editorial-review"
+APP_NAME = "editorial-review"
+LEGACY_APP_NAME = "ustc-editorial-review"
 WORKSPACE_MARKER = "editorial.workspace.json"
 
 
@@ -34,7 +35,7 @@ def repo_root() -> Path:
 
 
 def config_dir() -> Path:
-    """本机私有配置目录（XDG_CONFIG_HOME / APPDATA）。"""
+    """本机私有配置目录（XDG_CONFIG_HOME / APPDATA，平滑兼容旧 ustc-editorial-review 目录）。"""
     override = os.environ.get("EDITORIAL_CONFIG_DIR", "").strip()
     if override:
         return Path(override).expanduser().resolve()
@@ -42,7 +43,11 @@ def config_dir() -> Path:
         base = Path(os.environ.get("APPDATA") or (Path.home() / "AppData/Roaming"))
     else:
         base = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config"))
-    return (base / APP_NAME).resolve()
+    primary = (base / APP_NAME).resolve()
+    legacy = (base / LEGACY_APP_NAME).resolve()
+    if not primary.exists() and legacy.exists():
+        return legacy
+    return primary
 
 
 def config_file() -> Path:
@@ -128,10 +133,19 @@ def save_machine_config(data: dict[str, Any]) -> Path:
     return target
 
 
+def _default_kb_in_rules(rules: Path) -> Path:
+    neutral = (rules / "knowledge" / "entities.json").resolve()
+    if neutral.is_file():
+        return neutral
+    return (rules / "knowledge" / "ustc_entities.json").resolve()
+
+
 def _legacy_workspace(root: Path) -> bool:
     # “规范库/registry.json”也被其他业务使用。无专用清单时还需审稿专名库。
     rules = root / "规范库"
-    return (rules / "registry.json").is_file() and (rules / "knowledge" / "ustc_entities.json").is_file()
+    return (rules / "registry.json").is_file() and (
+        (rules / "knowledge" / "entities.json").is_file() or (rules / "knowledge" / "ustc_entities.json").is_file()
+    )
 
 
 def _discover_workspace_from_cwd(start: Path | None = None) -> Path | None:
@@ -181,7 +195,7 @@ def workspace_files(ws: Path) -> tuple[Path, Path]:
     manifest = _workspace_manifest(ws)
     rules = (ws / str(manifest.get("rules_dir") or "规范库")).resolve()
     kb = str(manifest.get("kb_path") or "").strip()
-    return rules, (ws / kb).resolve() if kb else (rules / "knowledge" / "ustc_entities.json").resolve()
+    return rules, (ws / kb).resolve() if kb else _default_kb_in_rules(rules)
 
 
 def check_workspace_binding(ws: Path) -> None:
@@ -213,7 +227,7 @@ def resolve_rules_dir(explicit: str | Path | None = None) -> Path:
 
 
 def resolve_kb_path(explicit: str | Path | None = None) -> Path:
-    """解析中国科大专名知识库 JSON 路径（SSOT 位于 `<rules_dir>/knowledge/ustc_entities.json`）。"""
+    """解析专名知识库 JSON 路径（优先 entities.json，平滑兼容 ustc_entities.json）。"""
     if explicit is not None:
         return Path(explicit).expanduser().resolve()
     env_kb = os.environ.get("EDITORIAL_KB_PATH", "").strip()
@@ -224,7 +238,7 @@ def resolve_kb_path(explicit: str | Path | None = None) -> Path:
         manifest_kb = str(_workspace_manifest(ws).get("kb_path") or "").strip()
         if manifest_kb:
             return (ws / manifest_kb).resolve()
-    return (resolve_rules_dir() / "knowledge" / "ustc_entities.json").resolve()
+    return _default_kb_in_rules(resolve_rules_dir())
 
 
 def resolve_cases_dir(explicit: str | Path | None = None) -> Path:
@@ -262,7 +276,11 @@ def resolve_state_dir(explicit: str | Path | None = None) -> Path:
         base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData/Local"))
     else:
         base = Path(os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local/state"))
-    return (base / APP_NAME).resolve()
+    primary = (base / APP_NAME).resolve()
+    legacy = (base / LEGACY_APP_NAME).resolve()
+    if not primary.exists() and legacy.exists():
+        return legacy
+    return primary
 
 
 def describe_planes() -> dict[str, Any]:
@@ -276,7 +294,7 @@ def describe_planes() -> dict[str, Any]:
         source = "invalid_manifest"
     elif ws is not None and (rules, kb) == workspace_files(ws):
         source = "workspace"
-    elif rules == baseline_rules_dir().resolve() and kb == (rules / "knowledge" / "ustc_entities.json").resolve():
+    elif rules == baseline_rules_dir().resolve() and kb == _default_kb_in_rules(rules):
         source = "baseline"
     else:
         source = "override"

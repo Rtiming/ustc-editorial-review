@@ -92,32 +92,32 @@ DOMAIN_META: dict[str, dict[str, str]] = {
     "compliance": {
         "key": "compliance",
         "label": "合规与红线",
-        "standard_ref": "宣字〔2025〕8/9号 · 政务新媒体错敏与平台红线",
+        "standard_ref": "新媒体内容合规 · 平台运营红线与版权标识规范",
         "description": "政治导向、涉港澳台/涉外称谓、保密、版权授权、平台诱导/违规引流、原创与AIGC声明",
     },
     "fact": {
         "key": "fact",
         "label": "事实与逻辑",
-        "standard_ref": "CY/T 266—2023 知识性/逻辑性差错 · 本期官方原件核对",
+        "standard_ref": "CY/T 266—2023 知识性/逻辑性差错 · 本期原件核对",
         "description": "未定稿占位符、旧稿残留、通知条款冲突、日期星期校验、候选人排序与人名职务事实",
     },
     "language": {
         "key": "language",
         "label": "语言与专名",
-        "standard_ref": "GB/T 15834/15835 · 校章程与科大专名知识库",
-        "description": "校名简称、院系与科技英才班专名、错别字与语病、标点符号、数字单位、期刊体例与可读性",
+        "standard_ref": "GB/T 15834/15835 · 现代汉语规范与专名知识库",
+        "description": "机构标准全称、专名词表、错别字与语病、标点符号、数字单位、期刊体例与可读性",
     },
     "layout_visual": {
         "key": "layout_visual",
         "label": "版式与视觉",
-        "standard_ref": "微信多端视口 × 浅/深色模式离线像素复现",
+        "standard_ref": "多端视口 × 浅/深色模式离线像素复现",
         "description": "深色遮挡、文字重叠/裁剪、横向溢出、对比度退化、数字拆行、字号层级、白块/透明图、动图与二维码",
     },
     "release_readiness": {
         "key": "release_readiness",
-        "label": "发布与流程",
-        "standard_ref": "微信公众号发布规范 · 宣字〔2025〕8/9号三审三校",
-        "description": "标题摘要、封面与作者、可执行入口与外链、文末署名声明、账号备案与三审签发留痕",
+        "label": "发布与要素",
+        "standard_ref": "微信公众号与网页发布规范 · 发前要素完整性",
+        "description": "标题摘要、封面与作者、可执行入口与外链、文末编校署名与声明",
     },
 }
 
