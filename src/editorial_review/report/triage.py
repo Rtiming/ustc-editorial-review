@@ -521,38 +521,29 @@ def build_brief_digest(report_dict: dict[str, Any]) -> dict[str, Any]:
     checks: list[str] = []
     has_miniprogram = any(i.get("category") == "miniprogram_code_detected" for i in enriched)
     if has_miniprogram:
-        checks.append("微信真机长按识别小程序码（太阳码），确认活动已开放且报名时段、附件限制与正文一致。")
-    missing_author = any(i.get("category") == "author" for i in enriched)
-    if missing_author:
-        checks.append("按账号发布惯例在微信公众平台后台补填作者栏，并确认原创/素材授权状态。")
+        checks.append("真机扫码确认小程序码（太阳码）已开放，且报名起止时间、附件限制与正文一致。")
     for u in report_dict.get("unverified") or []:
         if not u.get("required"):
             continue
         r_txt = str(u.get("reason") or "").strip()
-        if not r_txt or "太阳码" in r_txt or "复杂背景" in r_txt or "尚未逐条核验" in r_txt:
+        if not r_txt or "太阳码" in r_txt or "复杂背景" in r_txt or "尚未逐条核验" in r_txt or "已提报" in r_txt:
             continue
-        if len(checks) < 4 and r_txt not in checks:
+        if len(checks) < 3 and r_txt not in checks:
             checks.append(r_txt.rstrip("。") + "。")
-
-    gate_groups = group_human_gates_for_display(report_dict.get("human_gates") or [])
-    req_groups = [g for g in gate_groups if any(it.get("required", True) for it in g["items"])]
-    if req_groups:
-        roles_chain = req_groups[-1]["role_label"].replace(" / ", " → ")
-        checks.append(f"改稿定版后履行审校签发流程（{roles_chain}）。")
 
     ctx_info = report_dict.get("content_context") or {}
     lyrical_cnt = int(ctx_info.get("lyrical_block_count") or 0)
     tone_note = (
-        f"开篇/过渡共{lyrical_cnt}行抒情短句语感自然，按“可改可不改坚决不改”保留原貌；以下仅列需处理的实质事项。"
+        f"开篇/过渡共{lyrical_cnt}行抒情短句语感自然，按“可改可不改坚决不改”保留原貌；以下仅列需修改或留意的事项。"
         if lyrical_cnt > 0
-        else "遵循三审三校“错必改、可改可不改不改”原则，以下仅列发前需处理的实质事项。"
+        else "遵循“错必改、可改可不改不改”原则，以下仅列发前需修改或留意的实质事项。"
     )
 
     return {
         "triage": triage,
         "content_items": content_items,
         "layout_items": layout_items,
-        "pre_publish_checks": checks[:4],
+        "pre_publish_checks": checks[:3],
         "tone_note": tone_note,
     }
 

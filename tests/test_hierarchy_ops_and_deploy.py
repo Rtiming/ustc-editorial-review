@@ -298,7 +298,8 @@ def test_workspace_init_auto_run_apply_semantic_summary_and_mcp(tmp_path, monkey
     # 5. summary 命令与 MCP editorial_review_summary 工具一致性
     assert cli.main(["summary", first_draft_id]) == 0
     sum_txt = capsys.readouterr().out
-    assert "发前必办" in sum_txt and "赛事/活动核心要素缺失" in sum_txt
+    assert "修改意见" in sum_txt and "赛事/活动核心要素缺失" in sum_txt
+    assert "门禁待办" not in sum_txt and "改稿复审：" not in sum_txt
 
     srv = EditorialMCPServer(mode="review-only", archive_dir=state_dir)
     mcp_sum = srv.call_tool("editorial_review_summary", {"target": first_draft_id})
@@ -478,15 +479,16 @@ def test_svg_title_and_footer_contrast_calibration_and_concise_exporters(tmp_pat
     md_txt = md_path.read_text(encoding="utf-8")
     assert "横向溢出。横向溢出" not in md_txt
     assert "foreignObject:nth-of-type(1)" not in md_txt
-    assert "H-003~H-005" in md_txt or "H-004~H-006" in md_txt
+    assert "Human Gates" not in md_txt and "发布门禁" not in md_txt
 
     html_str, _ = build_printable_html(report, tmp_path)
-    assert "rowspan='3'" in html_str
+    assert "结论勾选" not in html_str and "发布门禁" not in html_str
     from editorial_review.report import build_brief_printable_html, write_brief_markdown
 
     brief_md = tmp_path / "brief.md"
     write_brief_markdown(report, brief_md)
-    assert "审稿修改单" in brief_md.read_text(encoding="utf-8")
+    brief_md_txt = brief_md.read_text(encoding="utf-8")
+    assert "审稿意见单" in brief_md_txt and "- [ ]" not in brief_md_txt
     brief_html, _ = build_brief_printable_html(report, tmp_path)
-    assert "一页精简版" in brief_html
+    assert "一页精简版" in brief_html and "□" not in brief_html
     _ = write_pdf_report  # 确认导入可用

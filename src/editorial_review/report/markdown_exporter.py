@@ -15,7 +15,6 @@ from .triage import (
     build_triage_summary,
     compact_reason_only,
     format_human_locations,
-    group_human_gates_for_display,
     merge_title_and_reason,
 )
 
@@ -58,17 +57,14 @@ def write_markdown_report(report, path):
     pcounts = triage["priority_counts"]
 
     cv = s["content_verdict"]
-    rv = s["release_verdict"]
     lines = [
         "# 审稿单 · " + cell(d["document_title"]),
         "",
         f"渠道 {cell(d['target_platform'])} · 组织 {cell(d['organization'])} · 快照 {cell(d['snapshot_sha256'])}",
         "",
-        f"**内容审校：{cell(VERDICT_LABELS.get(cv, cv))}（{cell(cv)}）　｜　发布门禁：{cell(VERDICT_LABELS.get(rv, rv))}（{cell(rv)}）**",
+        f"**审校结论：{cell(VERDICT_LABELS.get(cv, cv))}（{cell(cv)}）**",
         "",
         "　".join(f"{PRIORITY_META[p]['short_label']} {pcounts[p]}" for p in PRIORITY_ORDER),
-        "",
-        "；".join(cell(x) for x in s["reasons"]),
         "",
         "## 一、问题种类 × 轻重缓急总览",
         "",
@@ -293,26 +289,14 @@ def write_markdown_report(report, path):
                     for q in ent_queue
                 ],
             )
-    lines += ["## 未核验项清单（Unverified）", ""]
-    lines += table(
-        ["编号", "规则", "必检", "原因", "核对动作"],
-        [(u["item_id"], u["check_ref"], u["required"], u["reason"], u["next_action"]) for u in d["unverified"]],
-    )
-    lines += ["## 人工复核及三审签发栏（Human Gates）", ""]
-    lines += table(
-        ["编号", "角色", "事项", "状态", "审核人", "时间"],
-        [
-            (
-                grp["gate_id_label"],
-                grp["role_label"],
-                grp["title"],
-                grp["status"],
-                grp["reviewer"],
-                grp["decided_at"],
-            )
-            for grp in group_human_gates_for_display(d["human_gates"])
-        ],
-    )
+    offline_notes = [
+        u for u in d["unverified"] if u.get("required") and "尚未逐条核验" not in str(u.get("reason") or "")
+    ]
+    if offline_notes:
+        lines += ["## 发前留意事项（离线未覆盖项）", ""]
+        for u in offline_notes:
+            lines.append(f"- {cell(u['reason'])}（{cell(u['next_action'])}）")
+        lines.append("")
     save(path, "\n".join(lines))
 
 
@@ -328,10 +312,10 @@ def write_brief_markdown(report, path):
     l_items = brief["layout_items"]
 
     lines = [
-        f"# 审稿修改单 · {d.get('document_title') or '未命名文稿'}",
+        f"# 审稿意见单 · {d.get('document_title') or '未命名文稿'}",
         "",
         f"发布账号：{acc} ｜ 结论：{VERDICT_LABELS.get(cv, cv)}（正文 {len(c_items)} 项 · 版式 {len(l_items)} 项）",
-        f"审校说明：{brief['tone_note']}",
+        f"说明：{brief['tone_note']}",
         "",
     ]
 
@@ -366,9 +350,9 @@ def write_brief_markdown(report, path):
         lines.extend(["本次未检出需强制修改的正文或版式缺陷。", ""])
 
     if brief["pre_publish_checks"]:
-        lines.extend(["## 三、发前核对清单", ""])
-        for chk in brief["pre_publish_checks"]:
-            lines.append(f"- [ ] {chk}")
+        lines.extend(["## 三、发前留意提醒", ""])
+        for idx, chk in enumerate(brief["pre_publish_checks"], 1):
+            lines.append(f"{idx}. {chk}")
         lines.append("")
 
     save(path, "\n".join(lines))

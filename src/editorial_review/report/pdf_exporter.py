@@ -26,7 +26,6 @@ from .triage import (
     build_triage_summary,
     compact_reason_only,
     format_human_locations,
-    group_human_gates_for_display,
 )
 
 _PDF_ORIGIN = "https://pdf-report.local"
@@ -442,17 +441,21 @@ def build_printable_html(
         "</div></header>"
     )
 
-    # 2. 双结论印章栏
+    # 2. 审校结论栏（仅展示内容审校结论与问题分布，不设回执打卡门禁）
     cv = str(summary.get("content_verdict") or "pass")
-    rv = str(summary.get("release_verdict") or "incomplete")
-    reasons = summary.get("reasons") or []
+    pcounts = triage["priority_counts"]
+    act_total = pcounts["P0"] + pcounts["P1"] + pcounts["P2"]
+    stat_note = (
+        f"需处理或复核 {act_total} 项（P0 阻断 {pcounts['P0']} · P1 必改 {pcounts['P1']} · P2 复核 {pcounts['P2']}），另含择机润色建议 {pcounts['P3']} 项"
+        if act_total
+        else f"未检出硬性缺陷（含择机润色建议 {pcounts['P3']} 项）"
+    )
     parts.append(
         "<section class='verdict-strip'>"
         "<div class='verdict-badges'>"
-        f"<span class='v-pill {_verdict_class(cv)}'>内容审校：{_esc(VERDICT_LABELS.get(cv, cv))}</span>"
-        f"<span class='v-pill {_verdict_class(rv)}'>发布门禁：{_esc(VERDICT_LABELS.get(rv, rv))}</span>"
+        f"<span class='v-pill {_verdict_class(cv)}'>审校结论：{_esc(VERDICT_LABELS.get(cv, cv))}</span>"
         "</div>"
-        f"<div class='v-reasons'>{_esc('；'.join(reasons) if reasons else '无门禁阻断原因')}</div>"
+        f"<div class='v-reasons'>{_esc(stat_note)}</div>"
         "</section>"
     )
 
@@ -851,60 +854,32 @@ def build_printable_html(
                     f"<img src='{sheet_url}' alt='动图关键帧'></div>"
                 )
 
-    # 12. 未核验项与可打印三审三校签发栏
-    unverified = d.get("unverified") or []
-    gates = d.get("human_gates") or []
-    parts.append(
-        "<div class='section-head'><h2>九、未核验项与三审三校签发栏</h2>"
-        "<span class='section-sub'>依据《中国科学技术大学新闻宣传管理办法》（宣字〔2025〕8号）及《新媒体管理办法》（宣字〔2025〕9号）</span></div>"
-    )
+    # 12. 离线未覆盖与发前留意事项（仅供审稿参考，无需回填勾选或打卡签字）
+    unverified = [
+        u for u in (d.get("unverified") or []) if u.get("required") and "尚未逐条核验" not in str(u.get("reason") or "")
+    ]
     if unverified:
         parts.append(
+            "<div class='section-head'><h2>九、离线未覆盖与发前留意事项</h2>"
+            "<span class='section-sub'>以下项目受限于离线快照无法自动核验，发前人工看一眼即可</span></div>"
+        )
+        parts.append(
             "<table><thead><tr>"
-            "<th style='width:9%'>编号</th><th style='width:8%' class='num'>必检</th>"
-            "<th style='width:34%'>待核原因</th><th>后续补证动作</th>"
+            "<th style='width:10%'>编号</th><th style='width:46%'>离线未覆盖原因</th><th>发前留意动作</th>"
             "</tr></thead><tbody>"
         )
         for u in unverified:
             parts.append(
                 "<tr>"
                 f"<td class='mono'>{_esc(u.get('item_id'))}</td>"
-                f"<td class='num'>{'是' if u.get('required') else '否'}</td>"
                 f"<td>{_esc(u.get('reason'))}</td>"
                 f"<td>{_esc(u.get('next_action'))}</td>"
                 "</tr>"
             )
         parts.append("</tbody></table>")
-
-    parts.append("<div class='signoff-box'><b>人工复核与三审三校签发单（打印/归档留痕）</b>")
     parts.append(
-        "<table><thead><tr>"
-        "<th style='width:8%'>编号</th><th style='width:13%'>审核环节</th>"
-        "<th style='width:40%'>把关事项</th><th style='width:17%'>结论勾选</th>"
-        "<th style='width:12%'>签字</th><th style='width:10%'>日期</th>"
-        "</tr></thead><tbody>"
-    )
-    for grp in group_human_gates_for_display(gates):
-        raw_title = str(grp.get("title") or "").strip()
-        gate_desc = raw_title if len(raw_title) <= 96 else (raw_title[:94].rstrip("，、；") + "…")
-        items_in_grp = grp["items"]
-        span = len(items_in_grp)
-        for idx, g in enumerate(items_in_grp):
-            desc_cell = f"<td rowspan='{span}'>{_esc(gate_desc)}</td>" if idx == 0 else ""
-            parts.append(
-                "<tr>"
-                f"<td class='mono'>{_esc(g.get('gate_id'))}</td>"
-                f"<td><b>{_esc(g.get('role'))}</b></td>"
-                f"{desc_cell}"
-                "<td style='white-space:nowrap'>□ 同意　□ 修改</td>"
-                f"<td>{_esc(g.get('reviewer') or '')}</td>"
-                f"<td>{_esc(g.get('decided_at') or '')}</td>"
-                "</tr>"
-            )
-    parts.append("</tbody></table>")
-    parts.append(
-        "<div class='signoff-note'>注：自动化审校与AI代理核查用于辅助排错与证据留痕，不替代责任编辑与分管领导的三审三校和微信真机预览终验。</div>"
-        "</div></body></html>"
+        "<div class='signoff-note'>注：本报告为发前辅助审校参考单，无需在此勾选审批或回填回执；改稿及发布按所属组织常规流程处理。</div>"
+        "</body></html>"
     )
     return "".join(parts), file_map
 
@@ -1060,13 +1035,13 @@ def build_brief_printable_html(
 
     parts = [
         "<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'>",
-        f"<title>审稿修改单 · {_esc(d.get('document_title') or '未命名文稿')}</title>",
+        f"<title>审稿意见单 · {_esc(d.get('document_title') or '未命名文稿')}</title>",
         f"<style>{_BRIEF_CSS}</style></head><body>",
         "<header class='hdr'><div>"
-        "<div class='kicker'>中国科大团学新媒体 · 审稿修改单（一页精简版）</div>"
+        "<div class='kicker'>中国科大团学新媒体 · 审稿意见单（一页精简版）</div>"
         f"<div class='title'>{_esc(d.get('document_title') or '未命名文稿')}</div>"
         f"<div class='meta'>发布账号：<b>{_esc(acc)}</b>　｜　审校日期：{_esc(gen_date)}"
-        f"　｜　待办汇总：正文 <b>{len(c_items)}</b> 项 · 版式 <b>{len(l_items)}</b> 项</div>"
+        f"　｜　修改项：正文 <b>{len(c_items)}</b> 项 · 版式 <b>{len(l_items)}</b> 项</div>"
         "</div>"
         f"<span class='badge {b_cls}'>{_esc(VERDICT_LABELS.get(cv, cv))}</span>"
         "</header>",
@@ -1129,13 +1104,15 @@ def build_brief_printable_html(
             parts.append(render_brief_card(idx, item))
 
     if not c_items and not l_items:
-        parts.append("<div class='checks'><b>正文与版面未检出必改缺陷</b>，完成下方发前勾核即可进入签发。</div>")
+        parts.append("<div class='checks'><b>正文与版面未检出必改缺陷。</b></div>")
 
     if brief["pre_publish_checks"]:
-        parts.append("<div class='sec'><div>三、发前核对与签发（勾选即发）</div><span>真机终验与三审留痕</span></div>")
+        parts.append(
+            "<div class='sec'><div>三、发前留意提醒</div><span>离线快照未覆盖项，发前顺带看一眼即可</span></div>"
+        )
         parts.append("<div class='checks'>")
-        for chk in brief["pre_publish_checks"]:
-            parts.append(f"<div class='chk-item'>□ {_esc(chk)}</div>")
+        for idx, chk in enumerate(brief["pre_publish_checks"], 1):
+            parts.append(f"<div class='chk-item'>{idx}. {_esc(chk)}</div>")
         parts.append("</div>")
 
     parts.append("</body></html>")
@@ -1165,7 +1142,7 @@ def write_brief_pdf_report(
     footer_tpl = (
         "<div style='width:100%;font-size:7pt;color:#94A3B8;padding:0 11mm;"
         "display:flex;justify-content:space-between;font-family:PingFang SC,Microsoft YaHei,sans-serif;'>"
-        f"<span>审稿修改单（精简版） · {_esc(title_short)}</span>"
+        f"<span>审稿意见单（精简版） · {_esc(title_short)}</span>"
         "<span>第 <span class='pageNumber'></span> / <span class='totalPages'></span> 页</span></div>"
     )
     try:

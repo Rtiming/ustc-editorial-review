@@ -7,9 +7,9 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
-Review Chinese campus news and social media posts before publication. Use a WeChat or Xiumi link, a Word document, Markdown, HTML or plain text. The report ranks suggested changes by severity. **A human editor must still approve publication.**
+A lightweight pre-publication review assistant for Chinese campus news and WeChat posts. Feed in a WeChat or Xiumi preview link, Word document, Markdown, HTML or plain text to get a concise, prioritized list of editorial fixes and pre-publish reminders—no approval checkboxes or sign-off callbacks required inside the tool.
 
-This independent project is unaffiliated with the university. Follow your organization's current instructions.
+This independent project is unaffiliated with the university. Follow your organization's own publishing workflow.
 
 ## Install
 
@@ -39,11 +39,11 @@ bash tools/bootstrap.sh --workspace ./editorial-workspace --org org_ustc_stgzw
 
 The text pass checks wording, dates, names and links while respecting lyrical/poetic prose boundaries ("fix genuine errors; leave stylistic choices intact"). The full pass simulates phone widths and light/dark themes, decodes QR codes, annotates red-box visual evidence, and exports both a one-page modification brief (`audit_brief.pdf` / `audit_brief.md`) for writers and a full archival report (`audit_report.pdf` / `audit_report.html`). If you see `verification_required`, stop and use a copy saved after manual verification.
 
-## Read the report and review revisions
+## Read the review brief
 
-1. Share `audit_brief.pdf` (or `audit_brief.md`) with writers and layout editors for fast fixes; use `audit_report.pdf` and `audit_report.html` for full archival evidence and three-tier sign-off. Run `editorial-review summary` for a one-screen breakdown by role and scope (`article_edit`, `template_level`, `contributor_voice`).
-2. After writing AI semantic verification results to `semantic_findings.json`, run `editorial-review apply-semantic "<case-dir-or-draft-id>" --brief` to re-annotate evidence and regenerate PDFs in place under the same `draft_id`.
-3. In `audit_report.json`, check `summary.content_verdict` for editorial findings and `summary.release_verdict` for sign-off requirements. Share PDFs only when `pdf_status` is `generated`.
+1. Forward `audit_brief.pdf` (or `audit_brief.md`) directly to writers and layout editors for fast fixes; open `audit_report.pdf` or `audit_report.html` when you want full light/dark screenshots and detailed breakdowns. Run `editorial-review summary` for a one-screen terminal summary.
+2. After writing AI semantic findings to `semantic_findings.json`, run `editorial-review apply-semantic "<case-dir>" --brief` to refresh annotated screenshots and PDFs in place.
+3. If you later wish to compare a revised draft against an earlier run, `editorial-review drafts refresh "<draft_id>" --source revised.docx` is available on demand.
 
 Reuse the original `draft_id` for a revision. If you used `--no-archive`, archive the original first.
 

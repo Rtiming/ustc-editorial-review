@@ -229,17 +229,7 @@ $('query').oninput=list;$('only-ev').onchange=list;list();
 $('expand-major').onclick=()=>{for(const det of $('issues').querySelectorAll('details')){const p=det.querySelector('.pill')?.textContent||'';det.open=p.startsWith('P0')||p.startsWith('P1')}};
 $('copy').onclick=async()=>{const t=shown.map(i=>[(i.triage?.priority_short||i.severity),i.issue_id,i.triage?.owner_role,i.title,pos(i.location),i.location.quote,i.suggestion,i.after].filter(Boolean).join(' · ')).join('\n');
 try{await navigator.clipboard.writeText(t);$('count').textContent='已复制 '+shown.length+' 条'}catch{const a=add($('issues'),'textarea',t);a.select();if(document.execCommand('copy'))a.remove()}};
-for(const u of d.unverified)add($('gates'),'p',[u.item_id,u.required?'[必核]':'[参考]',u.reason,u.next_action].join(' · '));
-const gateGroups=[];
-for(const g of d.human_gates){
-  const last=gateGroups[gateGroups.length-1];
-  if(last&&last.rule_id===g.rule_id&&last.title===g.title&&last.status===g.status){last.ids.push(g.gate_id);last.roles.push(g.role);}
-  else gateGroups.push({rule_id:g.rule_id,title:g.title,status:g.status,ids:[g.gate_id],roles:[g.role]});
-}
-for(const g of gateGroups){
-  const idLbl=g.ids.length>1?(g.ids[0]+'~'+g.ids[g.ids.length-1]):g.ids[0];
-  add($('gates'),'p',[idLbl,g.roles.join(' / '),g.title,g.status].join(' · '));
-}
+for(const u of d.unverified.filter(x=>x.required&&!String(x.reason||'').includes('尚未逐条核验')))add($('gates'),'p',[u.reason,u.next_action].filter(Boolean).join(' — '));
 </script></html>"""
 
 

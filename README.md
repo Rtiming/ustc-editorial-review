@@ -7,7 +7,7 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
-审校中文推文和新闻稿。输入微信或秀米链接、Word、Markdown、HTML或纯文本，得到一份按严重程度排序的修改清单。**发稿仍需人工完成三审三校。**
+审校中文推文和新闻稿的发前辅助工具。输入微信或秀米链接、Word、Markdown、HTML或纯文本，直接得到一份按轻重缓急整理的修改意见单与离线未覆盖提醒，审稿人看完即可转交修改，无需在工具内勾选审批或回填打卡。**正式发稿按各单位自身流程办理。**
 
 这是个人开源项目。校内要求以各单位现行正式文件为准。
 
@@ -42,12 +42,11 @@ bash tools/bootstrap.sh --workspace ./审稿工作区 --org org_ustc_stgzw
 
 出现`verification_required`时停止，改用本人确认后保存的稿件。
 
-## 看报告、语义合并与复审
+## 看意见单与语义协查
 
-1. 引擎遵循成熟出版三审三校“错必改、疑则商、可改可不改坚决不改”原则，保护导语结语的散文诗修辞与来稿文风，仅对影响发布质量的实质问题出具页边短批注。直接发给作者与美编改稿时优先用一页式精简修改单`audit_brief.pdf`（或`audit_brief.md`）；归档留痕与三审签字用完整版`audit_report.pdf`与交互工作台`audit_report.html`。
-2. 运行`editorial-review summary`可在终端一屏查看按P0–P3、四类编辑角色（主编/文案/美编/运营）及三层作用域（本稿必改/账号模板/来稿参考）分流的待办单。
-3. 结合AI代理做深度语义查证时，将核查结果写入目录内`semantic_findings.json`，运行`editorial-review apply-semantic "<输出目录或draft_id>" --brief`即可原地重绘圈注证据、重出简版与完整版A4 PDF并续接同一草稿修订号。
-4. 在`audit_report.json`的`summary`里分开看内容结论`content_verdict`和签发条件`release_verdict`。仅当本轮`pdf_status`为`generated`时交付PDF。
+1. 引擎遵循“错必改、疑则商、可改可不改坚决不改”原则，保护导语结语的散文诗修辞与来稿文风，仅对实质问题出具短批注。日常直接转发一页式意见单`audit_brief.pdf`（或`audit_brief.md`）即可；需查阅多端深浅色全图和完整分项时打开`audit_report.pdf`或`audit_report.html`。
+2. 运行`editorial-review summary`可在终端一屏查看按角色与作用域（本稿必改/账号模板/来稿参考）整理的精简意见。
+3. 结合AI代理做语义查证时，将结果写入目录内`semantic_findings.json`，运行`editorial-review apply-semantic "<输出目录>" --brief`即可原地更新圈注与PDF。若后续想对比改后稿，也可按需选用`editorial-review drafts refresh`。
 
 改稿后沿用初审的`draft_id`自动对比修复进度：
 

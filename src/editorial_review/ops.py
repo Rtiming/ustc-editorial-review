@@ -362,35 +362,29 @@ def build_case_summary(
 
 
 def render_case_summary_text(data: dict[str, Any], *, fmt: str = "text") -> str:
-    """将 `build_case_summary` 渲染为简洁易读的终端纯文本或 Markdown 分流清单。"""
+    """将 `build_case_summary` 渲染为简洁直接的审稿意见摘要（列出问题即可，不设打卡或回执负担）。"""
     pc = data["priority_counts"]
     sc = data["scope_counts"]
-    org_txt = data["organization"] or "通用规范（无专项）"
+    org_txt = data["organization"] or "通用规范"
     if data.get("organization_source") == "auto_inferred" and data["organization"]:
         org_txt = f"{data['organization']}（自动匹配）"
-    draft_txt = f"{data['draft_id']} rev {data['revision_no']}" if data.get("draft_id") else "未入库"
 
     lines = [
         f"稿件：{data['title'] or '（无标题）'}",
-        f"账号：{data['account_name'] or '—'} ｜ 规则层：{org_txt} ｜ 体裁：{data['document_kind']} ｜ 草稿：{draft_txt}",
-        f"结论：内容审校={data['content_verdict_label']}({data['content_verdict']}) ｜ 发布门禁={data['release_verdict_label']}({data['release_verdict']})",
+        f"账号：{data['account_name'] or '—'} ｜ 规则：{org_txt} ｜ 体裁：{data['document_kind']}",
         (
-            f"分级：P0阻断 {pc['P0']} · P1必改 {pc['P1']} · P2复核 {pc['P2']} · P3优化 {pc['P3']} · Info {pc['Info']}"
-            f" ｜ 层级：本稿改动 {sc['article_edit']} · 账号模板层 {sc['template_level']} · 来稿参考层 {sc['contributor_voice']}"
+            f"结论：{data['content_verdict_label']} ｜ "
+            f"P0阻断 {pc['P0']} · P1必改 {pc['P1']} · P2复核 {pc['P2']} · P3建议 {pc['P3']}"
+            f"（本稿 {sc['article_edit']} · 模板 {sc['template_level']}）"
         ),
+        "",
     ]
-    if data.get("reasons"):
-        lines.append(
-            f"门禁待办：{'；'.join(data['reasons'])}（待核必检项 {data['unverified_required_count']}，待签人工门禁 {data['pending_human_gates_count']}）"
-        )
-
-    lines.append("")
     if not data["actionable_by_role"]:
-        lines.append("发前必办（P0–P2）：无开放必改或复核项。")
+        lines.append("修改意见（P0–P2）：未检出需修改项。")
     else:
-        lines.append("发前必办（P0–P2 按角色与层级分流）：")
+        lines.append("修改意见（P0–P2）：")
         for role, items in data["actionable_by_role"].items():
-            lines.append(f"[{role}]（共 {len(items)} 项）")
+            lines.append(f"[{role}]（{len(items)}项）")
             for it in items:
                 tag = (
                     "模板层"
@@ -418,15 +412,12 @@ def render_case_summary_text(data: dict[str, Any], *, fmt: str = "text") -> str:
 
     lines.append("")
     fdict = data["files"]
-    lines.append(f"输出目录：{fdict['case_dir']}")
     if fdict.get("brief_pdf"):
-        lines.append(f"一页简版PDF：{fdict['brief_pdf']}")
+        lines.append(f"一页意见单PDF：{fdict['brief_pdf']}")
     if fdict.get("report_pdf"):
-        lines.append(f"完整A4审稿单：{fdict['report_pdf']}")
+        lines.append(f"完整详情PDF：{fdict['report_pdf']}")
     if fdict.get("report_html"):
-        lines.append(f"交互工作台：{fdict['report_html']}")
-    if data.get("refresh_command"):
-        lines.append(f"改稿复审：{data['refresh_command']}")
+        lines.append(f"交互视图：{fdict['report_html']}")
     return "\n".join(lines)
 
 
