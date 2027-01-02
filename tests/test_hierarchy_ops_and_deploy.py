@@ -544,15 +544,18 @@ def test_xiumi_all_domains_web_article_mhtml_and_html_fragment(tmp_path):
     from PIL import Image
 
     from editorial_review.ingest import ingest_source
-    from editorial_review.ingest.xiumi import is_xiumi_host
+    from editorial_review.ingest.local_file import LocalFileAdapter
+    from editorial_review.ingest.xiumi import XiumiPreviewAdapter, is_xiumi_host
     from editorial_review.parse import parse_snapshot
 
-    # 1. 秀米全子域名识别与离线渲染 HTML 合成
+    # 1. 秀米全子域名识别、Windows 盘符路径兼容与离线渲染 HTML 合成
     assert is_xiumi_host("v.xiumi.us")
     assert is_xiumi_host("h5.xiumi.us")
     assert is_xiumi_host("b.xiumi.us")
     assert is_xiumi_host("dl.xiumius.cn")
     assert not is_xiumi_host("evil-xiumi.us")
+    assert XiumiPreviewAdapter().can_handle(r"C:\Users\runner\Temp\xiumi_tree.json")
+    assert LocalFileAdapter().can_handle(r"C:\Users\runner\Temp\saved.mhtml")
 
     xiumi_json = tmp_path / "xiumi_tree.json"
     xiumi_json.write_text(

@@ -150,7 +150,7 @@ class XiumiPreviewAdapter(SourceAdapter):
     def can_handle(self, source: str) -> bool:
         parts = urlsplit(source)
         return (parts.scheme in {"http", "https"} and is_xiumi_host(parts.hostname)) or (
-            not parts.scheme and Path(source).suffix.lower() == ".json"
+            "://" not in source and Path(source).suffix.lower() == ".json"
         )
 
     def ingest(

@@ -213,7 +213,7 @@ class OpenAICompatibleClient:
         headers = {
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "ustc-editorial-review/2.0",
+            "User-Agent": "editorial-review/2.6",
         }
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"

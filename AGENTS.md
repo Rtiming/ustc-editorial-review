@@ -8,8 +8,8 @@
 |---|---|---|---|
 | 代码 | 本仓库 | `src/`、`tests/`、`docs/`、`tools/`、随包公开基线规范库`src/editorial_review/baseline_rules/` | 业务稿件、审稿输出、SQLite、凭据、本机路径 |
 | 业务工作区 | 使用者自选目录（含`editorial.workspace.json`） | `规范库/`、`cases/`、`research/` | 源码、缓存、凭据 |
-| 本机配置 | `~/.config/ustc-editorial-review/config.json`（Windows为`%APPDATA%`） | 工作区路径、可选外部MCP命令 | API Key、Cookie、微信临时参数 |
-| 本机运行态 | `~/.local/state/ustc-editorial-review/`（Windows为`%LOCALAPPDATA%`） | SQLite、刷新句柄、浏览器Profile、修订记录 | 需要同步或公开的成品 |
+| 本机配置 | `~/.config/editorial-review/config.json`（Windows为`%APPDATA%`，自动兼容旧`ustc-editorial-review`） | 工作区路径、可选外部MCP命令 | API Key、Cookie、微信临时参数 |
+| 本机运行态 | `~/.local/state/editorial-review/`（Windows为`%LOCALAPPDATA%`） | SQLite、刷新句柄、浏览器Profile、修订记录 | 需要同步或公开的成品 |
 
 ## 规则
 

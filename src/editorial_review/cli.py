@@ -472,13 +472,13 @@ def _add_workspace_commands(commands):
     )
 
     ws_sub = commands.add_parser(
-        "workspace", help="管理本机工作区初始化与绑定（~/.config/ustc-editorial-review/config.json）"
+        "workspace", help="管理本机工作区初始化与绑定（~/.config/editorial-review/config.json）"
     ).add_subparsers(dest="ws_op", required=True)
     ws_sub.add_parser("show", help="显示当前生效的四平面路径与工作区绑定")
     ws_bind = ws_sub.add_parser("bind", help="将本机配置绑定到指定业务工作区目录（不硬编码进代码仓）")
     ws_bind.add_argument("workspace_dir", type=Path, help="含 规范库/ 或 editorial.workspace.json 的业务工作区目录")
     ws_bind.add_argument(
-        "--state-dir", type=Path, help="可选：自定义本机私有运行态目录（默认 XDG ~/.local/state/ustc-editorial-review）"
+        "--state-dir", type=Path, help="可选：自定义本机私有运行态目录（默认 XDG ~/.local/state/editorial-review）"
     )
     ws_init = ws_sub.add_parser(
         "init",
@@ -487,7 +487,7 @@ def _add_workspace_commands(commands):
     ws_init.add_argument("workspace_dir", type=Path, help="要初始化的新工作区目录")
     ws_init.add_argument("--org", dest="default_org", default=None, help="可选：登记该工作区默认组织规则包 ID")
     ws_init.add_argument(
-        "--create-org", dest="create_org_id", default=None, help="可选：同时从模板创建新组织规则包（如 org_ustc_sist）"
+        "--create-org", dest="create_org_id", default=None, help="可选：同时从模板创建新组织规则包（如 org_my_team）"
     )
     ws_init.add_argument("--org-title", dest="create_org_title", default=None, help="配合 --create-org 填写的组织全称")
     ws_init.add_argument("--bind", action="store_true", default=False, help="初始化完成后立即绑定为本机默认工作区")
