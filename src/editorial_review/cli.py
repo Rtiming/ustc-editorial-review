@@ -32,10 +32,16 @@ def parser():
 def _add_review_commands(commands):
     for name in ("run", "ingest", "render", "audit"):
         c = commands.add_parser(name)
-        c.add_argument("--out", type=Path, required=True)
+        c.add_argument(
+            "--out",
+            type=Path,
+            required=(name != "run"),
+            help="审稿输出目录（run 省略时自动在工作区 cases/ 下按“日期_账号_标题”创建独立目录）",
+        )
         if name == "run":
             c.add_argument("--input", dest="input_source")
             c.add_argument("--json-summary", action="store_true", help="输出 JSON 摘要")
+            c.add_argument("--brief", action="store_true", help="输出按编辑部角色与三层作用域分流的一屏式纯文本摘要")
         if name in ("run", "ingest"):
             c.add_argument("source", nargs="?" if name == "run" else None)
             c.add_argument("--from-html")
@@ -127,6 +133,49 @@ def _add_review_commands(commands):
     sem.add_argument("--enable-search", dest="enable_search_tools", action="store_true", default=False)
     sem.add_argument("--archive-dir", type=Path)
     sem.add_argument("--kb-path", type=Path, default=None)
+
+    ap_sem = commands.add_parser(
+        "apply-semantic",
+        help="将 semantic_findings.json 一键合并进既有审稿目录或草稿编号，重绘红框圈注图、重出 PDF 并原地续接同一 draft_id",
+    )
+    ap_sem.add_argument(
+        "target", nargs="?", default=None, help="审稿输出目录或草稿编号 D-...（默认取当前目录或最新草稿）"
+    )
+    ap_sem.add_argument(
+        "--findings", type=Path, dest="findings_path", help="语义结果 JSON 路径（默认取目录内 semantic_findings.json）"
+    )
+    ap_sem.add_argument("--out", type=Path, dest="out_dir", help="可选：另存到新输出目录（默认原地更新该案例目录）")
+    ap_sem.add_argument("--org", dest="organization")
+    ap_sem.add_argument("--draft-id", dest="draft_id", help="可选：显式指定续接的草稿编号 D-...")
+    ap_sem.add_argument("--profiles", dest="profile_ids", nargs="+")
+    ap_sem.add_argument("--document-kind")
+    ap_sem.add_argument("--rules-dir", type=Path)
+    ap_sem.add_argument("--archive-dir", type=Path)
+    ap_sem.add_argument("--no-archive", dest="auto_archive", action="store_false", default=True)
+    ap_sem.add_argument("--no-pdf", dest="export_pdf", action="store_false", default=True)
+    ap_sem.add_argument("--no-annotate-evidence", dest="annotate_evidence", action="store_false", default=True)
+    ap_sem.add_argument("--note", default="", help="本次语义合并的修订备注")
+    ap_sem.add_argument("--brief", action="store_true", help="输出一屏式纯文本待办单")
+
+    sum_cmd = commands.add_parser(
+        "summary",
+        help="按「结论门禁 × 三层作用域 × 四类编辑角色」输出一屏式审稿分流待办单（支持目录、报告路径或草稿编号）",
+    )
+    sum_cmd.add_argument(
+        "target", nargs="?", default=None, help="审稿目录、audit_report.json 或草稿编号 D-...（省略取最近草稿）"
+    )
+    sum_cmd.add_argument(
+        "--format", dest="fmt", choices=("text", "json"), default="text", help="输出格式（默认 text 一屏纯文本）"
+    )
+    sum_cmd.add_argument("--role", dest="role_filter", help="按角色筛选：主编 / 文案 / 美编 / 运营")
+    sum_cmd.add_argument(
+        "--scope",
+        dest="scope_filter",
+        choices=("all", "article", "template", "contributor"),
+        default="all",
+        help="按审核层级筛选：all 全部 / article 本稿必改层 / template 账号模板优化层 / contributor 来稿参考层",
+    )
+    sum_cmd.add_argument("--archive-dir", type=Path)
 
 
 def _add_search_commands(commands):
@@ -253,6 +302,7 @@ def _add_search_commands(commands):
 
     sr_st = sr_sub.add_parser("status", help="查看 brain 知识库、公众号归档库授权与订阅、本机库及搜狗冷却健康状态")
     sr_st.add_argument("--archive-dir", type=Path)
+    sr_st.add_argument("--timeout", type=float, default=None, help="外部网关单次探活超时秒数（默认 8s）")
 
 
 def _add_output_commands(commands):
@@ -277,6 +327,23 @@ def _add_output_commands(commands):
     pdf_cmd.add_argument("--report", type=Path, required=True, help="audit_report.json 路径")
     pdf_cmd.add_argument("--out", type=Path, required=True, help="输出的 PDF 文件路径")
     pdf_cmd.add_argument("--base-dir", type=Path, help="圈注图片与渲染截图根目录（默认取 report 所在目录）")
+
+    mcp_cfg = commands.add_parser(
+        "mcp-config",
+        help="生成可交给指导老师、学生编辑或 AI 客户端粘贴的标准 MCP 配置片段（默认零外部依赖的 review-only 模式）",
+    )
+    mcp_cfg.add_argument("--mode", choices=("review-only", "full"), default="review-only")
+    mcp_cfg.add_argument(
+        "--default-org", dest="default_org", default=None, help="可选：默认组织专项（如 org_ustc_stgzw / org_ustc_xsh）"
+    )
+    mcp_cfg.add_argument("--client", choices=("generic", "claude", "cursor", "codex"), default="generic")
+    mcp_cfg.add_argument(
+        "--absolute-command",
+        dest="portable",
+        action="store_false",
+        default=True,
+        help="写入当前机器的绝对可执行路径（适用于虚拟环境未加入全局 PATH 的电脑）",
+    )
 
 
 def _add_draft_commands(commands):
@@ -389,15 +456,23 @@ def _add_knowledge_commands(commands):
 
 
 def _add_workspace_commands(commands):
-    doc_cmd = commands.add_parser("doctor", help="核验代码仓、业务工作区、规范/专名库与本机 XDG 运行态四平面健康状态")
+    doc_cmd = commands.add_parser(
+        "doctor", help="核验代码仓、业务工作区、规范/专名库与本机 XDG 运行态四平面及部署层级健康状态"
+    )
     doc_cmd.add_argument(
         "--live", action="store_true", default=False, help="附带检测公众号归档库与 brain 知识库在线状态"
     )
-
     doc_cmd.add_argument("--require-workspace", action="store_true", help="要求规范库与专名库都来自当前业务工作区")
+    doc_cmd.add_argument(
+        "--tier",
+        dest="requested_tier",
+        choices=("auto", "standalone", "team", "full"),
+        default="auto",
+        help="按三级部署标准验收：standalone 单机基线层 / team 团队工作区与渲染PDF层 / full 全功能协同层",
+    )
 
     ws_sub = commands.add_parser(
-        "workspace", help="管理本机工作区绑定（~/.config/ustc-editorial-review/config.json）"
+        "workspace", help="管理本机工作区初始化与绑定（~/.config/ustc-editorial-review/config.json）"
     ).add_subparsers(dest="ws_op", required=True)
     ws_sub.add_parser("show", help="显示当前生效的四平面路径与工作区绑定")
     ws_bind = ws_sub.add_parser("bind", help="将本机配置绑定到指定业务工作区目录（不硬编码进代码仓）")
@@ -405,11 +480,36 @@ def _add_workspace_commands(commands):
     ws_bind.add_argument(
         "--state-dir", type=Path, help="可选：自定义本机私有运行态目录（默认 XDG ~/.local/state/ustc-editorial-review）"
     )
+    ws_init = ws_sub.add_parser(
+        "init",
+        help="从随包公开基线一键初始化标准可交付业务工作区（含规范库、cases、防泄漏 .gitignore 及可选新组织模板）",
+    )
+    ws_init.add_argument("workspace_dir", type=Path, help="要初始化的新工作区目录")
+    ws_init.add_argument("--org", dest="default_org", default=None, help="可选：登记该工作区默认组织规则包 ID")
+    ws_init.add_argument(
+        "--create-org", dest="create_org_id", default=None, help="可选：同时从模板创建新组织规则包（如 org_ustc_sist）"
+    )
+    ws_init.add_argument("--org-title", dest="create_org_title", default=None, help="配合 --create-org 填写的组织全称")
+    ws_init.add_argument("--bind", action="store_true", default=False, help="初始化完成后立即绑定为本机默认工作区")
+    ws_init.add_argument("--state-dir", type=Path, default=None, help="配合 --bind 使用的自定义私有运行态目录")
+    ws_init.add_argument("--force", action="store_true", default=False, help="允许覆盖已有工作区清单与规范库")
 
 
 def _workspace(args):
     if args["ws_op"] == "show":
         return describe_planes()
+    if args["ws_op"] == "init":
+        from .ops import init_workspace
+
+        return init_workspace(
+            args["workspace_dir"],
+            default_org=args.get("default_org"),
+            create_org_id=args.get("create_org_id"),
+            create_org_title=args.get("create_org_title"),
+            bind=bool(args.get("bind")),
+            state_dir=args.get("state_dir"),
+            force=bool(args.get("force")),
+        )
 
     ws_dir = args["workspace_dir"].expanduser().resolve()
     if not ws_dir.is_dir():
@@ -446,14 +546,28 @@ def _doctor(args):
         workspace_errors.append("工作区清单无效，请修复 editorial.workspace.json")
     elif args["require_workspace"] and planes["workspace_plane"]["rules_source"] != "workspace":
         workspace_errors.append("未使用工作区的两份规则文件，请检查 workspace bind 和环境变量覆盖")
+    from .ops import inspect_deployment_capabilities
+
+    requested_tier = args.get("requested_tier") or "auto"
+    deployment = inspect_deployment_capabilities(
+        planes=planes,
+        rules_valid=not rule_errors,
+        kb_valid=not kb_errors,
+        workspace_errors=workspace_errors,
+        requested_tier=requested_tier,
+    )
+    base_ok = not (rule_errors or kb_errors or workspace_errors) and planes["state_plane"]["separated_from_workspace"]
+    if requested_tier != "auto" and not deployment["tier_satisfied"]:
+        base_ok = False
     result = {
-        "ok": not (rule_errors or kb_errors or workspace_errors) and planes["state_plane"]["separated_from_workspace"],
+        "ok": base_ok,
         "workspace_errors": workspace_errors,
         "planes": planes,
         "rules_valid": not rule_errors,
         "rules_errors": rule_errors,
         "kb_valid": not kb_errors,
         "kb_errors": kb_errors,
+        "deployment": deployment,
     }
     if args.get("live"):
         from .search import UnifiedWeChatSearchEngine
@@ -595,7 +709,8 @@ def _search(args):
             note=args["note"],
         )
     if op == "status":
-        return engine.health_status()
+        timeout = args.get("timeout")
+        return engine.health_status(probe_timeout_sec=timeout) if timeout is not None else engine.health_status()
     raise ValueError(f"未知检索操作：{op}")
 
 
@@ -639,6 +754,7 @@ def _pdf(args):
 def _review(name, args, p):
     out = args.pop("out")
     source = args.pop("source", None)
+    brief = bool(args.pop("brief", False))
     if name == "render":
         snap = acquire(None, None, snapshot_dir=args["snapshot_dir"])
         doc = component("parse", "parse_snapshot")(snap)
@@ -649,14 +765,71 @@ def _review(name, args, p):
         snap = acquire(source, out, **args)
         return {"snapshot_dir": snap.snapshot_dir, "status": snap.status}
     if name == "run":
+        from .ops import build_case_summary, render_case_summary_text, run_review_auto
+
         alternate = args.pop("input_source")
         args.pop("json_summary")
         if alternate and source and alternate != source:
             p.error("位置参数和 --input 的稿源不一致")
         source = source or alternate
+        if not source and not args["snapshot_dir"]:
+            p.error("需提供稿源或 --snapshot-dir")
+        report, resolved_out = run_review_auto(source, out, **args)
+        if brief:
+            sdata = build_case_summary(resolved_out, archive_dir=args.get("archive_dir"))
+            return render_case_summary_text(sdata)
+        summary = dict(report.summary)
+        summary["out_dir"] = str(resolved_out)
+        summary["organization"] = report.organization
+        summary["document_kind"] = report.document_kind
+        return summary
     if not source and not args["snapshot_dir"]:
         p.error("需提供稿源或 --snapshot-dir")
     return EditorialReviewPipeline().run(source, out, **args).summary
+
+
+def _apply_semantic_cli(args):
+    from .ops import apply_semantic_to_case, build_case_summary, render_case_summary_text
+
+    brief = bool(args.pop("brief", False))
+    target = args.pop("target", None)
+    report, dest_dir = apply_semantic_to_case(target, **args)
+    if brief:
+        sdata = build_case_summary(dest_dir, archive_dir=args.get("archive_dir"))
+        return render_case_summary_text(sdata)
+    summary = dict(report.summary)
+    summary["out_dir"] = str(dest_dir)
+    summary["organization"] = report.organization
+    summary["document_kind"] = report.document_kind
+    return summary
+
+
+def _summary_cli(args):
+    from .ops import build_case_summary, render_case_summary_text
+
+    sdata = build_case_summary(
+        args.get("target"),
+        archive_dir=args.get("archive_dir"),
+        role_filter=args.get("role_filter"),
+        scope_filter=args.get("scope_filter") or "all",
+    )
+    if args.get("fmt") == "json":
+        return sdata
+    return render_case_summary_text(sdata)
+
+
+def _mcp_config_cli(args):
+    from .ops import generate_mcp_config
+
+    res = generate_mcp_config(
+        mode=args["mode"],
+        default_org=args.get("default_org"),
+        client=args["client"],
+        portable=bool(args.get("portable", True)),
+    )
+    if args["client"] == "codex":
+        return res["toml"].rstrip("\n")
+    return res
 
 
 _COMMANDS = {
@@ -668,6 +841,9 @@ _COMMANDS = {
     "pdf": _pdf,
     "search": _search,
     "semantic": _semantic,
+    "apply-semantic": _apply_semantic_cli,
+    "summary": _summary_cli,
+    "mcp-config": _mcp_config_cli,
 }
 
 
@@ -691,8 +867,11 @@ def main(argv=None):
             result = _review(name, args, p)
         else:
             result = _COMMANDS[name](args)
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 1 if name == "doctor" and not result["ok"] else 0
+        if isinstance(result, str):
+            print(result)
+        else:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 1 if name == "doctor" and isinstance(result, dict) and not result["ok"] else 0
     except (ValueError, OSError, RuntimeError, ImportError) as exc:
         print(clean_text(str(exc)), file=sys.stderr)
         return 1

@@ -163,7 +163,16 @@ CATEGORY_LABELS: dict[str, str] = {
     "logic_gap": "上下文逻辑漏洞",
     "text_image_cohesion": "正文与配图/图注衔接",
     "title_subtitle_consistency": "标题/副标题/摘要一致性",
+    "title_and_entity_consistency": "标题与活动专名一致性",
     "title_mismatch": "标题与正文不一致",
+    "timeline_contradiction": "发稿时间与活动时段矛盾",
+    "expired_activity_window": "报名或活动截止日期已过",
+    "internal_rule_conflict": "前后条款或门槛自相矛盾",
+    "missing_contest_essentials": "赛事/活动核心要素缺失",
+    "historical_frequency_and_season": "办赛周期与历史记录偏差",
+    "stgzw_event_and_commercial": "社团活动要素与商业风控",
+    "stgzw_political_and_ideology": "校园意识形态与安全边界",
+    "xsh_brand_and_contest": "学生会品牌与赛事要素核对",
     "semantic_review": "语义综合审校",
     # 语言与专名
     "school_name": "校名拼写错误",
@@ -172,6 +181,7 @@ CATEGORY_LABELS: dict[str, str] = {
     "ustc_entity_term": "校内院系/专名规范",
     "student_club_name": "学生社团注册全称",
     "org_term": "组织专名规范",
+    "org_terminology": "组织机构规范称谓",
     "mixed_terms": "同篇专名混用",
     "cohort": "支教队届次称谓",
     "plan_name": "全国项目全称补全",
@@ -183,7 +193,9 @@ CATEGORY_LABELS: dict[str, str] = {
     "time_colon": "时刻全角冒号",
     "halfwidth": "中文混用半角标点",
     "spacing": "中文语段多余空格",
+    "cjk_latin_spacing_inconsistency": "同篇中英文间距不统一",
     "range": "数值范围连接符",
+    "date_range_dash": "起止时间误用破折号",
     "unpaired": "标点配对缺失",
     "leading": "段首孤立标点",
     "units": "数字与计量单位",
@@ -192,6 +204,7 @@ CATEGORY_LABELS: dict[str, str] = {
     "word_usage": "词语搭配与语义重复",
     "collocation_error": "词语搭配与语病",
     "grammar_and_collocation": "语病与词语搭配",
+    "grammar_missing_subject": "复句暗换主语/主语残缺",
     "ai_cliche_prose": "AI套话与失真升华",
     "wordiness": "冗余措辞",
     "long_paragraph": "长段可读性",
@@ -202,6 +215,7 @@ CATEGORY_LABELS: dict[str, str] = {
     "clipped_text": "文本被容器裁剪",
     "horizontal_overflows": "内容横向溢出",
     "low_contrast": "文字对比度不足",
+    "low_contrast_footer": "页尾声明文字对比度",
     "fixed_light_background": "深色模式浅底低对比",
     "darkmode_white_box_glare": "深色模式纯白底块",
     "darkmode_white_bg_containers": "深色背景图容器白底",
@@ -241,6 +255,9 @@ CATEGORY_LABELS: dict[str, str] = {
     "hidden_link": "隐藏或极小链接",
     "footer_credits": "文末编校署名栏",
     "credits_and_format_check": "文末分工与署名核对",
+    "credits_and_signoff_check": "三审署名与签发核对",
+    "stgzw_signoff": "社团三审三校签发",
+    "xsh_signoff": "学生会四级审校签发",
 }
 
 OWNER_ROLES: tuple[str, ...] = (
@@ -283,11 +300,261 @@ def category_label(category: str) -> str:
         return CATEGORY_LABELS[category]
     if category.startswith("reference_"):
         return f"通知对照偏差（{category.removeprefix('reference_')}）"
+    # 避免外部模型自定义英文 snake_case 分类直接暴露给非技术编辑
+    if all(ord(ch) < 128 for ch in category):
+        low = category.lower()
+        for token, zh in (
+            ("timeline", "时间线与排期核对"),
+            ("date", "日期与时刻核对"),
+            ("quote", "引语真实性核对"),
+            ("grammar", "语法与搭配审校"),
+            ("title", "标题与摘要一致性"),
+            ("credit", "署名与签发核对"),
+            ("signoff", "三审签发核对"),
+            ("fact", "事实与口径核对"),
+            ("logic", "上下文逻辑审校"),
+            ("visual", "版式与视觉核对"),
+            ("qr", "二维码与入口核验"),
+        ):
+            if token in low:
+                return zh
+        return "语义与文本审校项"
     return category
 
 
 def domain_label(dimension: str) -> str:
     return DOMAIN_META.get(dimension, {}).get("label", dimension)
+
+
+def compact_reason_only(title: str | None, reason: str | None) -> str:
+    """剥离 reason 中与 title 完全重复或重复起首的前缀，保持校对短批注精炼。"""
+    t = str(title or "").strip().rstrip("。；")
+    r = str(reason or "").strip()
+    if not r or r.rstrip("。；") == t:
+        return ""
+    if t and r.startswith(t):
+        rest = r[len(t) :].lstrip("。：:—- 　")
+        return rest
+    return r
+
+
+def merge_title_and_reason(title: str | None, reason: str | None, target: Any = None) -> str:
+    """合并标题与原因为不重复的紧凑校对批注。"""
+    t = str(title or "").strip().rstrip("。；")
+    r = compact_reason_only(t, reason).rstrip("。")
+    if t and r and t not in r:
+        base = f"{t}：{r}"
+    else:
+        base = r or t or "—"
+    if target:
+        base = f"{base}（目标：{target}）"
+    return base
+
+
+def format_human_locations(
+    primary_loc: dict[str, Any] | None,
+    related_locs: list[dict[str, Any]] | None = None,
+    *,
+    context_zone: str = "",
+    contributor_label: str = "",
+) -> str:
+    """将多视口与块定位压缩为面向人工编辑的简明定位短语（隐藏冗长 CSS 选择器与浮点坐标）。"""
+    loc = primary_loc or {}
+    all_locs = [loc, *(related_locs or [])]
+
+    prefix = ""
+    if context_zone == "contributed_entry":
+        prefix = f"[来稿·{contributor_label}] " if contributor_label else "[来稿区] "
+    elif context_zone in ("account_template_footer", "account_template_chrome"):
+        prefix = "[账号模板] "
+
+    p_idx = loc.get("paragraph_index")
+    blk = loc.get("block_id")
+    fld = loc.get("field_name")
+    aid = loc.get("asset_id")
+    area = str(loc.get("area") or "")
+
+    if p_idx is not None and blk:
+        anchor = f"第{int(p_idx) + 1}段({blk})"
+    elif p_idx is not None:
+        anchor = f"第{int(p_idx) + 1}段"
+    elif blk:
+        anchor = str(blk)
+    elif fld == "title" or area == "title":
+        anchor = "外标题"
+    elif fld == "digest":
+        anchor = "摘要"
+    elif fld:
+        anchor = f"元数据·{fld}"
+    elif aid:
+        anchor = f"素材·{aid}"
+    elif area == "footer":
+        anchor = "页尾区"
+    elif area == "image":
+        anchor = "正文配图"
+    elif area == "metadata":
+        anchor = "元数据"
+    else:
+        anchor = "版面元素"
+
+    widths: list[str] = []
+    custom_vps: list[str] = []
+    schemes: set[str] = set()
+    for item in all_locs:
+        vp = str(item.get("viewport") or "").strip()
+        if vp:
+            head = vp.split("x", 1)[0]
+            if head.isdigit():
+                if head not in widths:
+                    widths.append(head)
+            elif vp not in custom_vps:
+                custom_vps.append(vp)
+        cs = item.get("color_scheme")
+        if cs in ("light", "dark"):
+            schemes.add(cs)
+
+    widths.sort(key=int)
+    vp_parts: list[str] = []
+    if widths:
+        vp_parts.append("/".join(widths) + "px")
+    if custom_vps:
+        vp_parts.extend(custom_vps)
+    vp_str = "·".join(vp_parts)
+    if schemes == {"light", "dark"}:
+        theme_str = "浅·深色"
+    elif schemes == {"dark"}:
+        theme_str = "深色"
+    elif schemes == {"light"}:
+        theme_str = "浅色"
+    else:
+        theme_str = ""
+
+    if vp_str and theme_str:
+        suffix = f"{vp_str}({theme_str})"
+    else:
+        suffix = vp_str or theme_str
+
+    body = f"{anchor} · {suffix}" if suffix else anchor
+    return prefix + body
+
+
+def group_human_gates_for_display(gates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """将同一规则下的连续多角色签发项按组聚合，避免在报告表格中重复三遍相同的制度长文。"""
+    groups: list[dict[str, Any]] = []
+    for g in gates or []:
+        key = (
+            g.get("rule_id") or "",
+            g.get("title") or "",
+            g.get("status") or "",
+            g.get("reviewer") or "",
+            g.get("decided_at") or "",
+        )
+        if groups and groups[-1]["_key"] == key:
+            grp = groups[-1]
+            grp["items"].append(g)
+            grp["gate_ids"].append(str(g.get("gate_id") or ""))
+            grp["roles"].append(str(g.get("role") or ""))
+        else:
+            groups.append(
+                {
+                    "_key": key,
+                    "rule_id": g.get("rule_id") or "",
+                    "title": g.get("title") or "",
+                    "status": g.get("status") or "",
+                    "reviewer": g.get("reviewer"),
+                    "decided_at": g.get("decided_at"),
+                    "items": [g],
+                    "gate_ids": [str(g.get("gate_id") or "")],
+                    "roles": [str(g.get("role") or "")],
+                }
+            )
+    for grp in groups:
+        gids = [x for x in grp["gate_ids"] if x]
+        grp["gate_id_label"] = f"{gids[0]}~{gids[-1]}" if len(gids) > 1 else (gids[0] if gids else "—")
+        grp["role_label"] = " / ".join(x for x in grp["roles"] if x) or "—"
+        grp.pop("_key", None)
+    return groups
+
+
+def build_brief_digest(report_dict: dict[str, Any]) -> dict[str, Any]:
+    """提炼面向作者、美编直接转发的一页式极简修改单数据（合并同组件版式告警，去重发前核验清单）。"""
+    triage = build_triage_summary(report_dict)
+    enriched = triage["enriched_issues"]
+    content_items: list[dict[str, Any]] = []
+    raw_layout: list[dict[str, Any]] = []
+
+    for item in enriched:
+        if item["triage"]["priority"] not in ("P0", "P1", "P2"):
+            continue
+        if item["triage"]["domain"] == "layout_visual":
+            raw_layout.append(item)
+        else:
+            content_items.append(item)
+
+    # 同一文字块同时触发“横向溢出”与“文本被裁剪”时合并为1条版式修改项，避免给美编发多张重复截图
+    layout_items: list[dict[str, Any]] = []
+    by_quote: dict[str, dict[str, Any]] = {}
+    for item in raw_layout:
+        q = str((item.get("location") or {}).get("quote") or "").strip()
+        cat = item.get("category") or ""
+        if len(q) >= 6 and cat in ("horizontal_overflows", "clipped_text"):
+            if q in by_quote:
+                existing = by_quote[q]
+                r1 = compact_reason_only(existing.get("title"), existing.get("reason"))
+                r2 = compact_reason_only(item.get("title"), item.get("reason"))
+                merged_r = "；".join(x.rstrip("。") for x in (r1, r2) if x)
+                if existing.get("title") != item.get("title"):
+                    existing["title"] = f"{existing['title']}与{item['title']}"
+                if merged_r:
+                    existing["reason"] = merged_r
+                existing["suggestion"] = "放宽容器自适应高度并收敛横向宽度，避免文字被裁切或溢出底卡。"
+                for loc in [item.get("location"), *(item.get("related_locations") or [])]:
+                    if loc and loc not in existing["related_locations"]:
+                        existing["related_locations"].append(loc)
+                continue
+            cloned = {**item, "related_locations": list(item.get("related_locations") or [])}
+            by_quote[q] = cloned
+            layout_items.append(cloned)
+        else:
+            layout_items.append(item)
+
+    checks: list[str] = []
+    has_miniprogram = any(i.get("category") == "miniprogram_code_detected" for i in enriched)
+    if has_miniprogram:
+        checks.append("微信真机长按识别小程序码（太阳码），确认活动已开放且报名时段、附件限制与正文一致。")
+    missing_author = any(i.get("category") == "author" for i in enriched)
+    if missing_author:
+        checks.append("按账号发布惯例在微信公众平台后台补填作者栏，并确认原创/素材授权状态。")
+    for u in report_dict.get("unverified") or []:
+        if not u.get("required"):
+            continue
+        r_txt = str(u.get("reason") or "").strip()
+        if not r_txt or "太阳码" in r_txt or "复杂背景" in r_txt or "尚未逐条核验" in r_txt:
+            continue
+        if len(checks) < 4 and r_txt not in checks:
+            checks.append(r_txt.rstrip("。") + "。")
+
+    gate_groups = group_human_gates_for_display(report_dict.get("human_gates") or [])
+    req_groups = [g for g in gate_groups if any(it.get("required", True) for it in g["items"])]
+    if req_groups:
+        roles_chain = req_groups[-1]["role_label"].replace(" / ", " → ")
+        checks.append(f"改稿定版后履行审校签发流程（{roles_chain}）。")
+
+    ctx_info = report_dict.get("content_context") or {}
+    lyrical_cnt = int(ctx_info.get("lyrical_block_count") or 0)
+    tone_note = (
+        f"开篇/过渡共{lyrical_cnt}行抒情短句语感自然，按“可改可不改坚决不改”保留原貌；以下仅列需处理的实质事项。"
+        if lyrical_cnt > 0
+        else "遵循三审三校“错必改、可改可不改不改”原则，以下仅列发前需处理的实质事项。"
+    )
+
+    return {
+        "triage": triage,
+        "content_items": content_items,
+        "layout_items": layout_items,
+        "pre_publish_checks": checks[:4],
+        "tone_note": tone_note,
+    }
 
 
 def issue_priority(issue: dict[str, Any]) -> str:

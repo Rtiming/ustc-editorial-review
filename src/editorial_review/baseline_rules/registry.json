@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "title": "团学推文与新闻稿审核规范库",
-  "revision": "0.4.0",
-  "updated_on": "2026-12-15",
+  "revision": "0.5.0",
+  "updated_on": "2027-01-02",
   "schema_path": "profile.schema.json",
   "knowledge_bases": [
     {
@@ -67,6 +67,14 @@
       "revision": "1.0.0",
       "status": "active",
       "path": "profiles/org_ustc_stgzw.json"
+    },
+    {
+      "profile_id": "org_ustc_xsh",
+      "title": "中国科学技术大学学生会推文与新闻稿审核专项",
+      "layer": "organization",
+      "revision": "1.0.0",
+      "status": "active",
+      "path": "profiles/org_ustc_xsh.json"
     }
   ],
   "templates": [

@@ -191,7 +191,11 @@ for(const ob of (tr.owner_breakdown||[]))option($('role'),ob.role,ob.role+' ('+o
 option($('exe'),'','全部执行器');
 for(const val of new Set(d.issues.map(i=>i.executor)))option($('exe'),val,val);
 for(const id of ['prio','dim','role','exe'])$(id).onchange=list;
-function pos(l){return [l.area,l.paragraph_index!=null?'第 '+(l.paragraph_index+1)+' 段':'',l.block_id,l.dom_selector,l.field_name,l.viewport,l.color_scheme,l.bbox,l.screenshot_ref].filter(Boolean).join(' · ')}
+function pos(l){
+  const vp=l.viewport?(l.viewport.split('x')[0]+'px'):'';
+  const cs=l.color_scheme==='dark'?'深色':(l.color_scheme==='light'?'浅色':'');
+  return [l.paragraph_index!=null?'第'+(l.paragraph_index+1)+'段':'',l.block_id,l.field_name,l.asset_id,vp,cs].filter(Boolean).join(' · ')||l.area||'正文';
+}
 function list(){const q=$('query').value.trim().toLowerCase(),onlyEv=$('only-ev').checked;
 shown=d.issues.filter(i=>{const t=i.triage||{};return (!$('prio').value||$('prio').value===t.priority)&&(!$('dim').value||$('dim').value===i.dimension)&&(!$('role').value||$('role').value===t.owner_role)&&(!$('exe').value||$('exe').value===i.executor)&&(!onlyEv||Boolean(i.web_evidence_path))&&JSON.stringify(i).toLowerCase().includes(q)});
 const root=$('issues');root.replaceChildren();$('count').textContent=shown.length+' 条';
@@ -201,7 +205,7 @@ const hasEv=Boolean(i.web_evidence_path);
 const sum=add(el,'summary','');
 add(sum,'span',t.priority_short||i.severity,'pill pill-'+(t.priority||'Info'));
 sum.append(document.createTextNode(i.issue_id+' · '+i.title+(t.category_label?'（'+t.category_label+'）':'')+(hasEv?' [有圈注图]':'')));
-const ctxMeta=[t.domain_label||i.dimension,t.owner_role?'责任:'+t.owner_role:'',t.scope_label||'',i.executor,ev.contributor_label?'来稿:'+ev.contributor_label:''].filter(Boolean).join(' · ');
+const ctxMeta=[pos(i.location),t.domain_label||i.dimension,t.owner_role?'责任:'+t.owner_role:'',t.scope_label||'',ev.contributor_label?'来稿:'+ev.contributor_label:''].filter(Boolean).join(' · ');
 add(el,'small',ctxMeta);
 if(hasEv){
   const fig=add(el,'figure','','ev-fig');
@@ -211,16 +215,31 @@ if(hasEv){
   im.onclick=()=>openLightbox(i.web_evidence_path,(t.priority_short||i.severity)+' · '+i.issue_id+' · '+i.title);
   fig.append(im);
 }
-if(i.location.quote)add(el,'mark',i.location.quote);add(el,'p',i.reason);add(el,'p',i.suggestion);
+if(i.location.quote)add(el,'mark',i.location.quote);
+if(i.reason&&i.reason!==i.title)add(el,'p',i.reason);
+if(i.suggestion)add(el,'p','建议：'+i.suggestion);
 if(i.before||i.after)add(el,'pre',(i.before||'—')+' → '+(i.after||'待核'));
-add(el,'p',[...(i.evidence.applicable_rules||[i.rule_ref]),...i.source_refs].join(' · '));for(const l of [i.location,...i.related_locations])add(el,'small',pos(l));
-if(Object.keys(i.evidence).length)add(el,'pre',JSON.stringify(i.evidence,null,2));}}
+const shortRules=(ev.applicable_rules||[i.rule_ref]).map(r=>String(r||'').split('/').pop().split('@')[0]);
+add(el,'small','依据：'+[...new Set(shortRules)].join(' · '));
+if(Object.keys(ev).length||i.location.dom_selector){
+  const tech=add(el,'details','');add(tech,'summary','技术定位与探针详情');
+  add(tech,'pre',JSON.stringify({location:i.location,related_count:(i.related_locations||[]).length,evidence:ev},null,2));
+}}}
 $('query').oninput=list;$('only-ev').onchange=list;list();
 $('expand-major').onclick=()=>{for(const det of $('issues').querySelectorAll('details')){const p=det.querySelector('.pill')?.textContent||'';det.open=p.startsWith('P0')||p.startsWith('P1')}};
 $('copy').onclick=async()=>{const t=shown.map(i=>[(i.triage?.priority_short||i.severity),i.issue_id,i.triage?.owner_role,i.title,pos(i.location),i.location.quote,i.suggestion,i.after].filter(Boolean).join(' · ')).join('\n');
 try{await navigator.clipboard.writeText(t);$('count').textContent='已复制 '+shown.length+' 条'}catch{const a=add($('issues'),'textarea',t);a.select();if(document.execCommand('copy'))a.remove()}};
-for(const u of d.unverified)add($('gates'),'p',[u.item_id,u.reason,u.next_action].join(' · '));
-for(const g of d.human_gates)add($('gates'),'p',[g.gate_id,g.role,g.title,g.status].join(' · '));
+for(const u of d.unverified)add($('gates'),'p',[u.item_id,u.required?'[必核]':'[参考]',u.reason,u.next_action].join(' · '));
+const gateGroups=[];
+for(const g of d.human_gates){
+  const last=gateGroups[gateGroups.length-1];
+  if(last&&last.rule_id===g.rule_id&&last.title===g.title&&last.status===g.status){last.ids.push(g.gate_id);last.roles.push(g.role);}
+  else gateGroups.push({rule_id:g.rule_id,title:g.title,status:g.status,ids:[g.gate_id],roles:[g.role]});
+}
+for(const g of gateGroups){
+  const idLbl=g.ids.length>1?(g.ids[0]+'~'+g.ids[g.ids.length-1]):g.ids[0];
+  add($('gates'),'p',[idLbl,g.roles.join(' / '),g.title,g.status].join(' · '));
+}
 </script></html>"""
 
 

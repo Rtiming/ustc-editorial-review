@@ -238,6 +238,15 @@ def resolve_cases_dir(explicit: str | Path | None = None) -> Path:
     return (Path.cwd() / "cases").resolve()
 
 
+def resolve_workspace_default_org() -> str | None:
+    """读取当前业务工作区清单登记的默认组织规则包（`editorial.workspace.json` 的 `default_org`）。"""
+    ws = resolve_workspace_dir()
+    if ws is None:
+        return None
+    val = str(_workspace_manifest(ws).get("default_org") or "").strip()
+    return val or None
+
+
 def resolve_state_dir(explicit: str | Path | None = None) -> Path:
     """解析本机私有运行态目录（XDG 标准，永不进 Git 或任何同步盘）。"""
     if explicit is not None:

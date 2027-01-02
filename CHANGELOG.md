@@ -1,5 +1,11 @@
 # 更新记录
 
+## 2.5.0（2027-01-02）
+
+- 成熟三审三校边界与极简修改单：自动识别导语/结语散文诗式抒情短句（`rhetorical_register="lyrical"`），遵循“错必改、疑则商、可改可不改坚决不改”豁免修辞省主语与节令过渡挑刺；校准SVG描边艺术标题与页尾免责声明对比度分级；重构为页边短批注呈现，并在完整报告外同步导出一页式精简修改单（`audit_brief.pdf` / `audit_brief.md`）。
+- 审核层次与组织专项扩展：按公众号主体自动匹配组织规则包与文稿体裁，新增中国科学技术大学学生会专项`org_ustc_xsh`；折叠`#js_content`顶层容器级联溢出重复告警，将问题划分为“本稿必改层/账号模板层/来稿原貌层”；新增“即将开启”与已过起始日时间线矛盾、起止日期误用破折号及同篇中英混排间距一致性离线检查。
+- 便捷编排与三级可交付部署：`editorial-review run`支持省略`--out`自动建档；新增`apply-semantic`（原地合并语义查证并续接`draft_id`）、`summary`（按编辑角色与作用域一屏分流）、`workspace init`（含`--create-org`快速初始化新学院/社团）、`mcp-config`、`doctor --tier`（`standalone`/`team`/`full`）及跨平台一键部署脚本`tools/bootstrap.sh`、`tools/bootstrap.ps1`与`docs/部署与交接指南.md`。
+
 ## 2.4.0（2026-12-15）
 
 - 微信静态CDN拉取修复：为白名单静态资源域名增加两阶段TLS探测（标准SNI优先，代理嗅探黑洞时回退严格`CERT_REQUIRED`+SAN校验无SNI直连）、按主机加锁与分桶轮询、短空缓存重试及Fake-IP快通，彻底解决TUN代理SNI覆写导致的图片与样式表加载失败。

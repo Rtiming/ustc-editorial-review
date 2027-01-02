@@ -439,7 +439,8 @@ def test_pipeline_lazy_components_and_snapshot_reuse(tmp_path, monkeypatch):
     )
     assert calls == ["load_snapshot", "parse_snapshot"]
     assert report.coverage["mobile_layout"] == "not_applicable"
-    assert len(list(out.iterdir())) == 7
+    assert (out / "audit_brief.md").is_file()
+    assert len(list(out.iterdir())) == 8
 
 
 def test_real_markdown_pipeline_and_cli(tmp_path):

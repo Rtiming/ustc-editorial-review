@@ -497,11 +497,49 @@ class UnifiedWeChatSearchEngine:
             page_opener=page_opener,
         )
 
-    def health_status(self) -> dict[str, Any]:
-        """汇总 brain 知识库、公众号归档库订阅与登录授权、本机已收藏/草稿库及搜狗冷却状态。"""
-        brain_meta, brain_err = self.brain.call_tool("lib_freshness", {})
-        subs, subs_err = self.orangepi.list_subscriptions()
-        auth, auth_err = self.orangepi.authorization_probe()
+    def health_status(self, *, probe_timeout_sec: float = 8.0) -> dict[str, Any]:
+        """汇总 brain 知识库、公众号归档库订阅与登录授权、本机已收藏/草稿库及搜狗冷却状态。
+
+        外部 SSH/MCP 通道并发快探并限制单次探活超时，避免离线环境阻塞本地状态检查。
+        """
+        from concurrent.futures import ThreadPoolExecutor
+
+        def _probe_brain():
+            prev = getattr(self.brain, "timeout_sec", None)
+            if isinstance(prev, (int, float)) and probe_timeout_sec and prev > probe_timeout_sec:
+                self.brain.timeout_sec = float(probe_timeout_sec)
+            try:
+                return self.brain.call_tool("lib_freshness", {})
+            finally:
+                if prev is not None:
+                    self.brain.timeout_sec = prev
+
+        def _probe_orangepi():
+            prev = getattr(self.orangepi, "timeout_sec", None)
+            if isinstance(prev, (int, float)) and probe_timeout_sec and prev > probe_timeout_sec:
+                self.orangepi.timeout_sec = float(probe_timeout_sec)
+            try:
+                if hasattr(self.orangepi, "call_tools_batch") and type(self.orangepi).__name__ == "OrangePiWeMpBridge":
+                    batch, batch_err = self.orangepi.call_tools_batch(
+                        [("list_subscriptions", {}), ("authorization_probe", {})]
+                    )
+                    if batch_err:
+                        return ([], batch_err), (None, batch_err)
+                    subs_items, subs_e = batch[0] if len(batch) > 0 else ([], None)
+                    auth_items, auth_e = batch[1] if len(batch) > 1 else ([], None)
+                    auth_obj = auth_items[0] if auth_items and isinstance(auth_items[0], dict) else {}
+                    return (subs_items, subs_e), (auth_obj, auth_e)
+                return self.orangepi.list_subscriptions(), self.orangepi.authorization_probe()
+            finally:
+                if prev is not None:
+                    self.orangepi.timeout_sec = prev
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_brain = pool.submit(_probe_brain)
+            f_op = pool.submit(_probe_orangepi)
+            brain_meta, brain_err = f_brain.result()
+            (subs, subs_err), (auth, auth_err) = f_op.result()
+
         local_accs = self.saved.list_accounts()
         drafts = self.drafts.list_drafts(limit=200)
         sg_state = self.sogou._load_state()

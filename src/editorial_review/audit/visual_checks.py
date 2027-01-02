@@ -115,8 +115,39 @@ def visual_issue(ctx, r, cell, item, key, title, advice, level):
         else item
     )
     reason = str(item.get("reason") or item.get("description") or "")
-    if not reason and key == "mid_token_wraps":
-        reason = f"连续数字或年份「{item.get('wrapped_text', '')}」在行尾被硬拆成两行（word-break: {item.get('word_break', '')}）"
+    if not reason:
+        if key == "mid_token_wraps":
+            reason = (
+                f"数字或年份「{item.get('wrapped_text', '')}」行尾折成两行（word-break:{item.get('word_break', '')}）"
+            )
+        elif key == "horizontal_overflows":
+            ov = item.get("overflow_px")
+            sw, cw = item.get("scroll_width"), item.get("client_width")
+            if ov is not None and sw and cw and float(sw) > float(cw) + 1:
+                reason = f"内容宽 {round(float(sw))}px 超出容器 {round(float(cw))}px（溢出 {round(float(ov))}px）"
+            elif ov is not None and float(ov) > 0:
+                reason = f"元素边界超出视口或父容器 {round(float(ov))}px"
+            else:
+                reason = "元素宽度超出父容器或视口边界"
+        elif key == "clipped_text":
+            sh, ch = item.get("scroll_height"), item.get("client_height")
+            sw, cw = item.get("scroll_width"), item.get("client_width")
+            if item.get("clipped_y") and sh and ch:
+                reason = f"定高容器（{round(float(ch))}px）纵向裁切内部文本（实高 {round(float(sh))}px）"
+            elif item.get("clipped_x") and sw and cw:
+                reason = f"定宽容器（{round(float(cw))}px）横向裁切内部文本（实宽 {round(float(sw))}px）"
+            else:
+                reason = "外层 overflow:hidden 裁切了内部文字"
+        elif key == "low_contrast":
+            ratio, thr = item.get("contrast_ratio") or item.get("ratio"), item.get("threshold")
+            if ratio and thr:
+                reason = f"前景与底色对比度 {float(ratio):.2f}:1，低于 {thr:g}:1 参考值"
+            else:
+                reason = "文字前景色与背景色对比度偏低"
+        elif key == "qr_decoded":
+            dec = item.get("decoded")
+            host = dec[0].get("host") if isinstance(dec, list) and dec and isinstance(dec[0], dict) else None
+            reason = f"可正常离线识别（目标域名：{host}）" if host else "可正常离线识别二维码"
     return make_issue(
         ctx,
         r,
@@ -129,6 +160,40 @@ def visual_issue(ctx, r, cell, item, key, title, advice, level):
         anchor=anchor,
         evidence=item,
     )
+
+
+def _collapse_ancestor_overflow_cascade(cell, key: str, findings: list[dict]) -> list[dict]:
+    """当子容器已精确检出横向溢出或裁剪时，折叠仅因该子容器撑宽而级联触发的顶层包装容器（如 #js_content）重复告警。"""
+    if key not in ("horizontal_overflows", "clipped_text") or not findings:
+        return findings
+    all_desc_selectors: set[str] = set()
+    for probe_key in ("horizontal_overflows", "clipped_text"):
+        for row in records(cell, probe_key):
+            sel = str(row.get("selector") or row.get("dom_selector") or "").strip()
+            if sel:
+                all_desc_selectors.add(sel)
+    if len(all_desc_selectors) <= 1:
+        return findings
+
+    filtered: list[dict] = []
+    for item in findings:
+        sel = str(item.get("selector") or item.get("dom_selector") or "").strip()
+        if not sel:
+            filtered.append(item)
+            continue
+        has_strict_descendant = any(other != sel and other.startswith(sel + " > ") for other in all_desc_selectors)
+        if not has_strict_descendant:
+            filtered.append(item)
+            continue
+        # 顶层容器（如 #js_content 或 #js_content > section:nth-of-type(1)）自身未发生纵向裁剪时，
+        # 其横向超宽由子孙节点撑出，保留具体子孙节点即可，避免误引正文首段造成误导。
+        is_root_wrapper = sel in ("#js_content", "article", "body") or sel.count(">") <= 1
+        if key == "horizontal_overflows" and is_root_wrapper:
+            continue
+        if key == "clipped_text" and is_root_wrapper and not item.get("clipped_y"):
+            continue
+        filtered.append(item)
+    return filtered or findings
 
 
 def inspect_visual(ctx, r, kind):
@@ -147,7 +212,7 @@ def inspect_visual(ctx, r, kind):
         if cell.status not in ("ok", "partial"):
             continue
         for key, title, action, default in PROBES[kind]:
-            findings = records(cell, key)
+            findings = _collapse_ancestor_overflow_cascade(cell, key, records(cell, key))
             if key == "broken_images" and cell.broken_images:
                 # 区分「采集阶段因外网/CDN不可达未能下载远程素材」与「已下载/本地图片损坏」
                 failed_ingest_images = [
@@ -174,7 +239,9 @@ def inspect_visual(ctx, r, kind):
                         findings = [{"selector": "article", "count": cell.broken_images}]
                     unknown.append(pending(r, f"{cell.cell_id} 图片未加载，像素内容待核", "补齐原图再检查"))
             footer_small_items = []
+            footer_contrast_items = []
             for item in findings:
+                item_title = title
                 level = default
                 if key == "small_fonts":
                     txt = str(item.get("text", "")).strip()
@@ -189,6 +256,20 @@ def inspect_visual(ctx, r, kind):
                     )
                     if is_footer_text:
                         footer_small_items.append(item)
+                        continue
+                if key == "low_contrast":
+                    sel_str = str(item.get("selector") or item.get("dom_selector") or "")
+                    txt = str(item.get("text", "")).strip()
+                    # SVG foreignObject 艺术字标题多叠于矢量底图或带描边，不按纯白底色误报对比度不足
+                    if "foreignObject" in sel_str or item.get("has_text_stroke"):
+                        continue
+                    is_footer_contrast = bool(txt) and any(
+                        b.extra.get("provenance") == "account_template_footer"
+                        and (txt in b.text or (b.dom_selector and sel_str.startswith(b.dom_selector)))
+                        for b in ctx.doc.blocks
+                    )
+                    if is_footer_contrast and cell.color_scheme == "light":
+                        footer_contrast_items.append(item)
                         continue
                 if key == "whitespace_bands" and item.get("height", cell.height) <= 0.6 * cell.height:
                     continue
@@ -207,8 +288,31 @@ def inspect_visual(ctx, r, kind):
                         and not any(element(i) == element(item) for i in records(light, key))
                     ):
                         level = "major"
-                        title = "深色模式文字对比度退化"
-                out.append(visual_issue(ctx, r, cell, item, key, title, action, level))
+                        item_title = "深色模式文字对比度退化"
+                out.append(visual_issue(ctx, r, cell, item, key, item_title, action, level))
+            if footer_contrast_items:
+                sample_texts = list(dict.fromkeys(str(x.get("text", "")).strip() for x in footer_contrast_items))[:3]
+                min_ratio = min(float(x.get("contrast_ratio") or x.get("ratio") or 3.0) for x in footer_contrast_items)
+                agg_c = {
+                    **footer_contrast_items[0],
+                    "selector": "account_template_footer",
+                    "text": " / ".join(sample_texts),
+                    "reason": f"页尾固定声明灰字共 {len(footer_contrast_items)} 处对比度偏柔和（最低 {min_ratio:.2f}:1）",
+                    "context_zone": "account_template_footer",
+                    "editorial_boundary": "account_template_level",
+                }
+                out.append(
+                    visual_issue(
+                        ctx,
+                        r,
+                        cell,
+                        agg_c,
+                        "low_contrast_footer",
+                        "账号页尾声明文字对比度偏柔和",
+                        "可在公众号统一页尾模板中略加深免责声明字色",
+                        "suggestion",
+                    )
+                )
             if footer_small_items:
                 min_px = min(float(x.get("font_size", x.get("font_size_px", 11)) or 11) for x in footer_small_items)
                 sample_texts = list(dict.fromkeys(str(x.get("text", "")).strip() for x in footer_small_items))[:6]
@@ -409,21 +513,23 @@ def inspect_visual(ctx, r, kind):
                     item.get("severity", "minor"),
                 )
             )
-        for b in ctx.doc.blocks:
-            if b.in_svg_foreign_object and b.text.strip():
-                out.append(
-                    make_issue(
-                        ctx,
-                        r,
-                        "svg_foreign_object",
-                        "核对 SVG 内嵌正文兼容性",
-                        "该段正文位于 foreignObject 中",
-                        "用发布端深浅色实测该段可读性",
-                        block=b,
-                        severity="suggestion",
-                        confidence="medium",
-                    )
+        svg_text_blocks = [b for b in ctx.doc.blocks if b.in_svg_foreign_object and b.text.strip()]
+        if svg_text_blocks:
+            samples = " / ".join(b.text.strip()[:20] for b in svg_text_blocks[:3])
+            out.append(
+                make_issue(
+                    ctx,
+                    r,
+                    "svg_foreign_object",
+                    f"核对 {len(svg_text_blocks)} 处 SVG 内嵌文字兼容性",
+                    f"位于 foreignObject 内（{samples}）",
+                    "真机深浅色预览确认字形无错位",
+                    block=svg_text_blocks[0],
+                    anchor="svg_foreign_object_summary",
+                    severity="suggestion",
+                    confidence="medium",
                 )
+            )
         if ctx.doc.source_kind.startswith("wechat_mp") and any(
             c.color_scheme == "dark" and not c.darkmode_engine_detected for c in cells
         ):

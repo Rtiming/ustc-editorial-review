@@ -11,22 +11,27 @@ from .triage import (
     PRIORITY_META,
     PRIORITY_ORDER,
     VERDICT_LABELS,
+    build_brief_digest,
     build_triage_summary,
+    compact_reason_only,
+    format_human_locations,
+    group_human_gates_for_display,
+    merge_title_and_reason,
 )
 
 
 def position(loc):
-    parts = [loc["area"]]
-    if loc.get("paragraph_index") is not None:
-        parts.append(f"第 {loc['paragraph_index'] + 1} 段")
-    parts.extend(
-        str(loc[k])
-        for k in ("field_name", "block_id", "dom_selector", "viewport", "color_scheme", "screenshot_ref")
-        if loc.get(k)
-    )
-    if loc.get("bbox"):
-        parts.append(str(loc["bbox"]))
-    return " · ".join(parts)
+    return format_human_locations(loc)
+
+
+def _short_rule_refs(ev, rule_ref):
+    raw_rules = ev.get("applicable_rules") or [rule_ref]
+    short = []
+    for item in raw_rules:
+        token = str(item or "").split("/", 1)[-1].split("@", 1)[0].strip()
+        if token and token not in short:
+            short.append(token)
+    return "、".join(short) or "—"
 
 
 def cell(value):
@@ -195,24 +200,23 @@ def write_markdown_report(report, path):
             for i in dom_items:
                 ev = i.get("evidence") or {}
                 tr = i["triage"]
-                zone_tag = ev.get("context_zone") or ""
-                contrib_tag = ev.get("contributor_label") or ""
-                zone_prefix = (
-                    f"[{zone_tag}" + (f"·{contrib_tag}" if contrib_tag else "") + "] "
-                    if zone_tag in ("contributed_entry", "account_template_footer", "account_template_chrome")
-                    else ""
+                loc_str = format_human_locations(
+                    i["location"],
+                    i["related_locations"],
+                    context_zone=str(ev.get("context_zone") or ""),
+                    contributor_label=str(ev.get("contributor_label") or ""),
                 )
                 rows.append(
                     (
                         i["issue_id"],
                         tr["category_label"],
                         tr["owner_role"],
-                        zone_prefix + "；".join(position(loc) for loc in [i["location"], *i["related_locations"]]),
+                        loc_str,
                         i["location"]["quote"],
-                        i["title"] + "。" + i["reason"] + ("。目标 " + str(ev["target"]) if ev.get("target") else ""),
-                        "、".join(ev.get("applicable_rules", [i["rule_ref"]])) + " " + " ".join(i["source_refs"]),
+                        merge_title_and_reason(i["title"], i["reason"], ev.get("target")),
+                        _short_rule_refs(ev, i["rule_ref"]),
                         i["suggestion"],
-                        f"{i['before'] or '—'} → {i['after'] or '—'}",
+                        f"{i['before'] or '—'} → {i['after'] or '—'}" if (i["before"] or i["after"]) else "—",
                     )
                 )
             lines += table(
@@ -243,12 +247,13 @@ def write_markdown_report(report, path):
             img_ref = ev["annotated_evidence_path"]
             scheme_tag = "深色" if ev.get("annotated_color_scheme") == "dark" else "浅色"
             vp_tag = ev.get("annotated_viewport") or ""
+            clean_r = compact_reason_only(i["title"], i["reason"])
             lines += [
                 f"### {cell(tr['priority_short'])} · {cell(i['issue_id'])} · {cell(i['title'])}（{cell(tr['domain_label'])} / {cell(tr['category_label'])}）",
                 "",
                 f"- 责任角色：{cell(tr['owner_role'])} ｜ 作用域：{cell(tr['scope_label'])}",
                 f"- 原文：`{cell(i['location'].get('quote') or '—')}`",
-                f"- 原因：{cell(i['reason'])}",
+                *([f"- 原因：{cell(clean_r)}"] if clean_r else []),
                 f"- 建议：{cell(i['suggestion'])}（圈注视图：{scheme_tag} {cell(vp_tag)}）",
                 "",
                 f"![{cell(i['issue_id'])} 圈注证据]({img_ref})",
@@ -295,7 +300,75 @@ def write_markdown_report(report, path):
     )
     lines += ["## 人工复核及三审签发栏（Human Gates）", ""]
     lines += table(
-        ["编号", "事项", "角色", "状态", "审核人", "时间"],
-        [(g["gate_id"], g["title"], g["role"], g["status"], g["reviewer"], g["decided_at"]) for g in d["human_gates"]],
+        ["编号", "角色", "事项", "状态", "审核人", "时间"],
+        [
+            (
+                grp["gate_id_label"],
+                grp["role_label"],
+                grp["title"],
+                grp["status"],
+                grp["reviewer"],
+                grp["decided_at"],
+            )
+            for grp in group_human_gates_for_display(d["human_gates"])
+        ],
     )
+    save(path, "\n".join(lines))
+
+
+def write_brief_markdown(report, path):
+    """生成可直接转发给作者与美编的一页式极简 Markdown 修改单。"""
+    d = clean_data(report.to_dict() if hasattr(report, "to_dict") else dict(report))
+    s = d.get("summary") or {}
+    meta = d.get("metadata_snapshot") or {}
+    brief = build_brief_digest(d)
+    cv = s.get("content_verdict") or "pass"
+    acc = meta.get("account_name") or d.get("organization") or "—"
+    c_items = brief["content_items"]
+    l_items = brief["layout_items"]
+
+    lines = [
+        f"# 审稿修改单 · {d.get('document_title') or '未命名文稿'}",
+        "",
+        f"发布账号：{acc} ｜ 结论：{VERDICT_LABELS.get(cv, cv)}（正文 {len(c_items)} 项 · 版式 {len(l_items)} 项）",
+        f"审校说明：{brief['tone_note']}",
+        "",
+    ]
+
+    def append_section(heading: str, items: list[dict]) -> None:
+        if not items:
+            return
+        lines.extend([f"## {heading}", ""])
+        for idx, it in enumerate(items, 1):
+            tr = it["triage"]
+            ev = it.get("evidence") or {}
+            loc_txt = format_human_locations(
+                it.get("location"),
+                it.get("related_locations"),
+                context_zone=str(ev.get("context_zone") or ""),
+                contributor_label=str(ev.get("contributor_label") or ""),
+            )
+            clean_r = compact_reason_only(it.get("title"), it.get("reason"))
+            lines.append(f"{idx}. **[{tr['priority']}{tr['priority_label']} · {loc_txt}] {it.get('title')}**")
+            if clean_r:
+                lines.append(f"   - 问题：{clean_r}")
+            if it.get("before") and it.get("after"):
+                lines.append(f"   - 改写：`{it['before']}` → `{it['after']}`")
+                if it.get("suggestion") and it["after"] not in str(it["suggestion"]):
+                    lines.append(f"   - 提示：{it['suggestion']}")
+            elif it.get("suggestion"):
+                lines.append(f"   - 改法：{it['suggestion']}")
+        lines.append("")
+
+    append_section("一、正文与赛制修改（交文案）", c_items)
+    append_section("二、版面与模板微调（交美编）", l_items)
+    if not c_items and not l_items:
+        lines.extend(["本次未检出需强制修改的正文或版式缺陷。", ""])
+
+    if brief["pre_publish_checks"]:
+        lines.extend(["## 三、发前核对清单", ""])
+        for chk in brief["pre_publish_checks"]:
+            lines.append(f"- [ ] {chk}")
+        lines.append("")
+
     save(path, "\n".join(lines))

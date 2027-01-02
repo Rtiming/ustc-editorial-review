@@ -37,7 +37,15 @@ _KNOWN_ACCOUNTS = {
     "中国科大研究生支教团": "org_ustc_yzjt",
     "中国科学技术大学研究生支教团": "org_ustc_yzjt",
     "中科大研支团": "org_ustc_yzjt",
+    "中国科学技术大学学生会": "org_ustc_xsh",
+    "中国科大学生会": "org_ustc_xsh",
+    "ustcstunion": "org_ustc_xsh",
+    "中国科学技术大学校学生社团管理指导委员会": "org_ustc_stgzw",
+    "中国科学技术大学学生社团管指委": "org_ustc_stgzw",
+    "中国科大学生社团管指委": "org_ustc_stgzw",
+    "校学生社团管理指导委员会": "org_ustc_stgzw",
 }
+_KNOWN_ACCOUNTS_LOWER = {k.lower(): v for k, v in _KNOWN_ACCOUNTS.items()}
 
 _SHOWCASE_CATEGORIES = {
     "爱国荣校",
@@ -75,13 +83,68 @@ _EXPLICIT_ENTRY_RE = re.compile(
     r"^\s*(?:投稿人|供稿人|作者|候选人|分享人|受访者|讲述人|文)\s*[｜|:：丨]\s*([\u3400-\u9fffA-Za-z0-9·]{2,16})\s*$"
 )
 _QUOTED_SPAN_RE = re.compile(r"《[^《》\n]{1,60}》|“[^“”\n]{1,120}”|「[^「」\n]{1,120}」")
+_CLAUSE_HEAD_RE = re.compile(
+    r"^\s*(?:[0-9]{1,2}\s*[.、．）)]|[一二三四五六七八九十]+[、.．）)]|[（(][0-9一二三四五六七八九十]+[)）]|"
+    r"(?:PART|Part|Section)\s*\d+|"
+    r"(?:时间|日期|地点|对象|主办|承办|协办|报名|方式|联系|咨询|邮箱|附件|要求|赛道|奖项|规则|须知|说明|提示|注意)\s*[：:｜|])"
+)
+_VERSE_END_RE = re.compile(r"[，。！？；……~～—”」》]$")
+
+
+def _detect_lyrical_blocks(blocks: list[ContentBlock], footer_start: int) -> list[str]:
+    """识别新媒体导语、过渡段或结语中的散文诗式分行短句簇（保护修辞省主语与抒情语感，避免机械判病句）。"""
+    non_empty: list[tuple[int, ContentBlock, str]] = []
+    for idx in range(min(footer_start, len(blocks))):
+        b = blocks[idx]
+        txt = (b.text or "").strip()
+        if not txt or b.role in ("code", "footer", "caption") or b.extra.get("is_code"):
+            continue
+        non_empty.append((idx, b, txt))
+
+    def is_verse_line(b: ContentBlock, txt: str) -> bool:
+        if b.in_svg_foreign_object or "\n" in txt:
+            return False
+        n = len(txt)
+        if n < 3 or n > 28:
+            return False
+        if _CLAUSE_HEAD_RE.match(txt) or txt.isdigit():
+            return False
+        # 无标点的极短词组通常是章节小标题（如“活动简介”“传统纸笔”），不归入散文诗短句
+        if n <= 6 and not _VERSE_END_RE.search(txt):
+            return False
+        return True
+
+    lyrical_ids: list[str] = []
+    cluster: list[tuple[int, ContentBlock, str]] = []
+
+    def flush_cluster() -> None:
+        if len(cluster) >= 3 and sum(1 for _, _, t in cluster if _VERSE_END_RE.search(t)) >= 2:
+            for _, blk, _ in cluster:
+                blk.extra["rhetorical_register"] = "lyrical"
+                lyrical_ids.append(blk.block_id)
+        cluster.clear()
+
+    for idx, b, txt in non_empty:
+        if is_verse_line(b, txt) and (not cluster or idx - cluster[-1][0] <= 2):
+            cluster.append((idx, b, txt))
+        else:
+            flush_cluster()
+            if is_verse_line(b, txt):
+                cluster.append((idx, b, txt))
+    flush_cluster()
+    return lyrical_ids
 
 
 def infer_publishing_org(doc: NormalizedDocument) -> str | None:
     for candidate in (doc.metadata.account_name, doc.metadata.account_alias):
         cleaned = (candidate or "").strip()
+        if not cleaned:
+            continue
         if cleaned in _KNOWN_ACCOUNTS:
             return _KNOWN_ACCOUNTS[cleaned]
+        lowered = cleaned.lower()
+        if lowered in _KNOWN_ACCOUNTS_LOWER:
+            return _KNOWN_ACCOUNTS_LOWER[lowered]
     return None
 
 
@@ -161,16 +224,30 @@ def analyze_document_context(doc: NormalizedDocument, *, authorship_override: st
     footer_credits = doc.metadata.footer_credits
 
     signals: list[str] = []
-    # 1. 推断文章体裁
+    # 1. 推断文章体裁与规范 document_kind
     if re.search(r"投票|候选人|最美|十佳|评选", title_and_head) and (len(entries) >= 2 or "公示" in full_text):
         article_genre = "voting_showcase"
+        inferred_document_kind = "public_notice"
         signals.append("检出公开评选/投票公示及多候选人展示结构")
     elif re.search(r"关于.{2,40}的通知|公示期|现予以公示", title_and_head):
         article_genre = "public_notice"
-    elif re.search(r"招募|纳新|招新|报名", doc.metadata.title):
+        inferred_document_kind = "public_notice"
+    elif re.search(r"招募|纳新|招新", doc.metadata.title):
         article_genre = "recruitment"
+        inferred_document_kind = "recruitment"
+    elif re.search(
+        r"即将开启|即将开始|活动预告|讲座预告|赛事预告|征集开启|作品征集|等你参加|等你报名",
+        title_and_head,
+    ) or ("报名方式" in full_text and ("参赛须知" in full_text or "活动简介" in full_text)):
+        article_genre = "event_preview"
+        inferred_document_kind = "event_preview"
+        signals.append("检出赛事/活动预告与报名征集结构")
+    elif re.search(r"圆满落幕|圆满结束|顺利举行|成功举办|顺利开展", title_and_head):
+        article_genre = "event_news"
+        inferred_document_kind = "event_news"
     else:
         article_genre = "general"
+        inferred_document_kind = "general"
 
     # 2. 推断创作/来稿形态（支持显式覆盖）
     override = (authorship_override or "").strip().lower()
@@ -239,6 +316,10 @@ def analyze_document_context(doc: NormalizedDocument, *, authorship_override: st
             b.extra["provenance"] = "account_template_footer" if idx >= footer_start else "editorial_frame"
             b.extra.pop("contributor_label", None)
 
+    lyrical_ids = _detect_lyrical_blocks(blocks, footer_start)
+    if lyrical_ids:
+        signals.append(f"检出 {len(lyrical_ids)} 处散文诗式分行抒情短句（按“可改可不改不改”保护修辞与语感）")
+
     zone_counts = {
         "editorial_frame": sum(1 for b in blocks if b.extra.get("provenance") == "editorial_frame"),
         "contributed_entry": sum(1 for b in blocks if b.extra.get("provenance") == "contributed_entry"),
@@ -247,30 +328,27 @@ def analyze_document_context(doc: NormalizedDocument, *, authorship_override: st
 
     if authorship_mode == "multi_contributor_compilation":
         guidance = (
-            f"本文为多人投稿/候选人风采汇编（共 {len(entries)} 组）：编者导语与活动规则须严格按本号及官方通知核对；"
-            "候选人/投稿人个人简介区仅对红线、事实硬伤与明显标点错字强提示，文风习惯、段落长度及非本号内部称谓按编校建议提示，供责编决定统稿或保留原貌。"
+            f"多人投稿/候选人汇编（{len(entries)}组）：编者导语与规则严格核对；"
+            "个人简介仅改红线与硬错，文风习惯尊重原貌。"
         )
     elif authorship_mode == "contributed_submission":
-        guidance = (
-            "本文为投稿/外部供稿：政治红线、错别字、明显标点与事实错误仍须修正；"
-            "个人表达、文风习惯与非强制内部术语标为编校建议，修改前宜尊重来稿原貌或与供稿人确认。"
-        )
+        guidance = "外部投稿：红线、错字与事实硬伤必改；个人文风与习惯表达尊重来稿原貌。"
     elif authorship_mode == "authorized_reprint":
-        guidance = (
-            "本文为授权转载稿：重点核查转载授权记录、来源标注与不可勾选原创声明；"
-            "原文正文原则上不随意改写文风，仅提示硬性合规或明显录入错误。"
-        )
+        guidance = "授权转载：核查授权、来源与禁勾原创声明；正文不随意改写文风。"
     else:
-        guidance = "本文按本号自采自写/正式发布口径执行全维度规范审核，文末固定模版区与正文分开归类。"
+        guidance = "本号自采自写：严查事实时间线、条款自洽与红线；导语结语的诗意修辞遵循“可改可不改坚决不改”，页尾模板问题单独归类。"
 
     context = {
         "authorship_mode": authorship_mode,
         "authorship_label": AUTHORSHIP_LABELS[authorship_mode],
         "article_genre": article_genre,
+        "inferred_document_kind": inferred_document_kind,
         "publishing_account": doc.metadata.account_name or "",
         "inferred_org_profile": infer_publishing_org(doc),
         "entry_count": len(entries),
         "contributor_names": contributor_names[:40],
+        "lyrical_block_count": len(lyrical_ids),
+        "lyrical_block_ids": lyrical_ids[:40],
         "zone_counts": zone_counts,
         "signals": signals,
         "editorial_guidance": guidance,

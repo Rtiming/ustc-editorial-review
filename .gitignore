@@ -12,9 +12,10 @@ dist/
 .coverage
 htmlcov/
 
-# Virtual environments
+# Virtual environments & local lockfiles
 .venv/
 venv/
+uv.lock
 
 # Host-private runtime state, secrets, and local outputs (never commit!)
 .local/

@@ -58,12 +58,29 @@
         const background = el => {
             let color = [0, 0, 0, 0];
             let complex = false;
+            const fo = el.closest?.("foreignObject");
+            if (fo) {
+                const hostSvg = fo.closest("svg");
+                if (hostSvg && (css(hostSvg).backgroundImage !== "none" ||
+                    hostSvg.querySelector("image, use, linearGradient, radialGradient, rect[fill]:not([fill='none']), path[fill]:not([fill='none'])"))) {
+                    complex = true;
+                }
+            }
             for (let item = el; item && color[3] < 0.999; item = item.parentElement) {
                 const current = css(item);
                 complex ||= current.backgroundImage !== "none" || Number(current.opacity) < 1;
                 color = over(color, rgb(current.backgroundColor) || [0, 0, 0, 0]);
             }
             return {color: over(color, [255, 255, 255, 1]), kind: complex ? "complex" : "solid"};
+        };
+        const hasStrokeOrShadow = appearance => {
+            const sw = parseFloat(appearance.webkitTextStrokeWidth || "0");
+            if (Number.isFinite(sw) && sw >= 0.5) {
+                const sc = rgb(appearance.webkitTextStrokeColor || "");
+                if (!sc || sc[3] > 0.15) return true;
+            }
+            const ts = (appearance.textShadow || "").trim();
+            return Boolean(ts && ts !== "none");
         };
         const textNodes = [];
         const hasText = new Set();
@@ -287,7 +304,7 @@
             const appearance = css(item.el);
             const fg = rgb(item.el instanceof SVGElement ? appearance.fill : appearance.color);
             const bg = background(item.el);
-            if (bg.kind === "complex" || !fg) {
+            if (bg.kind === "complex" || !fg || hasStrokeOrShadow(appearance)) {
                 complexBackgroundCount++;
                 continue;
             }

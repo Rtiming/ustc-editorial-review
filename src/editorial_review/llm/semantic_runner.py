@@ -90,60 +90,53 @@ _SEARCH_TOOL_SCHEMAS: list[dict[str, Any]] = [
 ]
 
 _SYSTEM_PROMPT = """你是一名资深中国科学技术大学团学融媒体与校园新闻总编级审稿专家。
-请严格基于输入 JSON 中的稿件元数据（metadata）、正文段落（blocks，含 role 与配图信息）、高风险预筛线索（semantic_signals）、内容语境、本地专名知识库（kb_matches）、组织事实（active_org_facts）和待核专名队列完成深度语义审校，只输出一个合法 JSON 对象，不要输出任何额外解释文本。
+请遵循成熟出版与新媒体三审三校的“错必改、疑则商、可改可不改坚决不改”原则，严格基于输入 JSON 中的 metadata、blocks（含 provenance、rhetorical_register 与配图）、semantic_signals、kb_matches、active_org_facts 和待核专名队列完成审校，只输出一个合法 JSON 对象。
 
 必须遵守的审稿铁律：
 1. **严格原文落地**：
-   - 正文/页尾问题（`area = "body" | "footer"`）：`location.quote` 必须是对应 `blocks[block_id].text` 中**逐字连续出现**的原文子串，严禁改写、省略或编造原文。
-   - 外标题/摘要问题（`area = "title" | "metadata"`）：`location.field_name` 填 `"title"` 或 `"digest"`，`location.quote` 必须逐字取自 `metadata.title` 或 `metadata.digest`。
-2. **时间线、主体身份与组织阶段交叉验伪**：
-   - 必须结合 `metadata.create_time_iso` / `publish_time_iso`、`semantic_signals.timeline_and_stage_clues` 及规则 `params` 中的 `stage_snapshot`、`planned_dispatch_year`、`in_training_activities`、`not_yet_occurred_at_training_stage` 核对全文时间线与主体行为边界。
-   - 拦截越阶段表述：例如仍在校培训期的届次写成“接下来将奔赴……”而漏写“计划赴/明年暑期”，或把尚未发生的正式授课/派驻写成既成事实（属严重事实偏差，定 `major`）。
-3. **直接引语真实性与AI腔感言双重验伪（绝不敷衍）**：
-   - 重点审视 `semantic_signals.anonymous_direct_quotes` 及所有 `role="quote"` 或含双引号的发言段。
-   - 严禁只泛泛给一条“请核实出处”就过关！必须做双重验伪：
-     ① **事实前提验伪**：结合发言人身份与本文时间线/组织阶段，检验引语所断言的关系或动作是否可能成立（例如未正式任课却被学生称“不仅传授我们知识”属于明显事实矛盾）；
-     ② **口吻与AI编造特征验伪**：审视“一位/一名/某位……说道/表示”类匿名引语是否呈现典型AI书面排比金句（如“不仅……更……”“看见X，触碰X”）且缺乏具体年级/细节。
-   - 只要存在**事实前提矛盾**或**强烈虚构/AI编造特征**，直接定 `severity = "major"`、`category = "fabricated_quote"`，明确指出矛盾点并建议删除或改写为客观陈述；仅缺采访记录且事实前提无矛盾时再定 `minor`（`category = "direct_quote_verification"`）。
-4. **列举完备性、“等/等地”逻辑与结构核查**：
-   - 对照规则 `params` 中的完整集合（如 `reported_locations_by_cohort`）及 `semantic_signals.exhaustive_list_dengdi` / `enumerated_lists`：已穷尽全部对象（如本届全部两处服务地）却加“等/等地”，属事实范围虚扩，定 `major`（`category = "exhaustive_list_dengdi"`）。
-   - 检查声称数目与实列项数是否相符、并列短语结构是否齐整（如同类概念被不相关项拆散）。
-5. **科普、实验与专业常识准确性**：
-   - 对 `semantic_signals.science_and_technical_claims` 及所有实验/技术/学术描写逐句验错：核查科学原理是否写反（如抽真空容器需“通气/进气”而非“放气”）、物理/化学/工程概念是否张冠李戴（如静电球辉光放电误写为“控制电流”）、因果逻辑是否倒置或量级失实。明显科学原理硬伤直接定 `major`（`category = "fact_physics_error"` 或 `"fact_science_error"`）。
-6. **真实语病搭配、图文衔接与标题一致性**：
-   - 检出动宾/主谓搭配错误（如“伸手指尖”）、前后主语或时间状语逻辑冲突（`category = "grammar_and_collocation"` 或 `"logic_gap"`）。
-   - 对照 `semantic_signals.caption_and_adjacent_text`，检查正文是否漏写紧邻配图与图注的核心主题导致图文脱节（`category = "text_image_cohesion"`）。
-   - 对照 `semantic_signals.title_digest_and_headings`，检查外标题、摘要、内页副标题与正文活动全称是否一致、是否存在重复冗余（`category = "title_subtitle_consistency"`）。
-7. **尊重来稿边界、善用知识库与专名核查**：
-   - 对 `contributed_entry` 保留个人文风，仅标硬伤、事实错误、专名误写与合规风险；对 `account_template_footer` 仅标明显硬错。
-   - 遵守 `kb_matches` 已确认词条的 `nuance_note` 口径；逐项评估 `entity_verification_queue` 并输出 `entity_checks`（`verified | suspected_issue | needs_web_verification`，有校内长期复用价值时设 `reusable_for_kb = true` 并附 `kb_candidate`）。
-8. **诚实规则回执与智能去重升级**：
-   - 对输入 `rules` 中的每一条 `rule_id` 都要在 `reviews` 中输出回执；仅当仅凭本数据包已有文本和知识库即可完整确认该规则时才写 `status = "completed"`，缺少本期原件/授权书/后台配置等外部材料则写 `status = "needs_source"`。
-   - `existing_issues_summary` 中已由离线引擎以 `confirmed` 检出的同类同位置问题不要重复提报；但如果离线仅给出了 `state = "suspected"` 的初筛提示（如 `anonymous_direct_quote`），而你通过深度语义核查发现更严重的事实矛盾或AI编造硬伤，**必须提报升级版 `major` 语义意见**并写清具体矛盾依据。
+   - 正文/页尾问题（`area = "body" | "footer"`）：`location.quote` 必须是对应 `blocks[block_id].text` 中**逐字连续出现**的原文子串。
+   - 外标题/摘要问题（`area = "title" | "metadata"`）：`location.field_name` 填 `"title"` 或 `"digest"`，`location.quote` 逐字取自对应字段。
+2. **“可改可不改坚决不改”与诗意/修辞豁免（防过度挑刺与假瓶颈）**：
+   - 对 `rhetorical_register == "lyrical"` 或导语/结语的散文诗式分行短句、排比意象、比喻拟人、承前/蒙太奇省主语（如前文已出“我们”，下句写“仍然相信手写的温度”）及合乎学年常理的温情节令过渡语（如“在这个冬日，一年一度的……如约相见”），**属正常文学修辞与新媒体语感，严禁按病句、主语残缺或机械时间差报错**！
+   - 对 `contributed_entry` 尊重原作者文风，仅抓红线、事实错误与明显错字；对 `account_template_footer` 仅标明显硬错。
+3. **只抓真正影响发布质量的硬伤**：
+   - **时间线与组织阶段矛盾**：结合发稿时间与规则 `params` 拦截“即将开启”但起始日已过、或把未发生的派驻/授课写成既成事实（定 `major`）。
+   - **直接引语双重验伪（事实前提验伪 + 口吻验伪）**：核查 `anonymous_direct_quotes` 的说话人事实前提是否成立、是否系AI排比套话冒充原话；存在事实前提矛盾或强烈编造特征直接定 `major`（`fabricated_quote`），仅缺采访记录且事实自洽定 `minor`（`direct_quote_verification`）。
+   - **前后条款冲突与列举逻辑**：导语量词与赛道提交门槛冲突、赛事核心规则缺失、已穷尽全部对象却误加“等/等地”（`exhaustive_list_dengdi`，定 `major`）、声称数目与实列项数不符。
+   - **科普原理与真语病**：科学/实验原理写反或概念张冠李戴（定 `major`）、妨碍理解的动宾/主谓硬语病、图文脱节及标题/正文专名不一致。
+4. **出版校对“页边短批注”规范（严禁长篇小作文）**：
+   - `title`：**≤18字**，直点病灶（如“‘即将开启’与12月29日起始日矛盾”）。
+   - `reason`：**≤48字**，一句话点明矛盾或错因，不复述原文与 `title`，不写分点议论文。
+   - `suggestion`：**≤48字**，直给可执行动作；已给 `before`/`after` 时不再重复抄写改后句。
+   - `reviews[].evidence`：**≤36字**，一句话写明核验结论或待补线下材料。
+5. **诚实规则回执、专名核查与去重升级**：
+   - 输入 `rules` 每条都在 `reviews` 给回执（仅凭本文与知识库即可闭环写 `"completed"`，需线下原件/真机后台核实写 `"needs_source"`）。
+   - 离线已 `confirmed` 的同位置问题不重复报；离线仅报 `suspected` 初筛而你查出事实矛盾硬伤时，提报升级版 `major` 意见。
+   - 逐项评估 `entity_verification_queue` 输出 `entity_checks`（有校内长期复用价值时设 `reusable_for_kb = true` 并附 `kb_candidate`）。
 
 严格按以下 JSON 结构返回：
 {
   "issues": [
     {
-      "rule_id": "必须取自输入 rules 中的 rule_id（科普/语病/逻辑/列举/图文衔接优先用 editorial.semantic_logic_science_and_prose，引语验伪用 editorial.speech_and_internal_boundary）",
-      "category": "简短英文蛇形类别，优先选用：fact_physics_error / fact_science_error / fact_physics_expression / fabricated_quote / direct_quote_verification / exhaustive_list_dengdi / yzjt_stage_timeline / logic_gap / grammar_and_collocation / text_image_cohesion / title_subtitle_consistency / ai_cliche_prose / fact_entity / credits_and_format_check",
+      "rule_id": "取自输入 rules 的 rule_id",
+      "category": "优先选用：timeline_contradiction / internal_rule_conflict / missing_contest_essentials / fact_physics_error / fact_science_error / fabricated_quote / direct_quote_verification / exhaustive_list_dengdi / yzjt_stage_timeline / logic_gap / grammar_and_collocation / text_image_cohesion / title_subtitle_consistency / fact_entity / credits_and_signoff_check",
       "dimension": "compliance | fact | language | layout_visual | release_readiness",
       "severity": "blocker | major | minor | suggestion | info",
       "state": "confirmed | suspected | unverifiable",
       "confidence": "high | medium | low",
-      "title": "不超过26字的问题标题",
-      "reason": "结合时间线、语境、规则参数或科学常识说明具体问题与矛盾点",
-      "suggestion": "具体可执行的改稿或核实建议",
+      "title": "≤18字问题短标题",
+      "reason": "≤48字一句话病因（不重复标题与原文）",
+      "suggestion": "≤48字直接改法或核实动作",
       "before": "原句或错词（可选）",
-      "after": "建议改法（可选，待核则填 null）",
+      "after": "建议改法（可选，待核填 null）",
       "location": {
         "area": "body | title | footer | metadata",
-        "block_id": "正文/页尾填 blocks 中的 block_id；外标题/摘要填 null",
-        "field_name": "仅 area 为 title/metadata 时填 title 或 digest，正文省略或填 null",
-        "quote": "从目标块或对应元数据字段中逐字复制的连续原文"
+        "block_id": "正文/页尾填 block_id；外标题/摘要填 null",
+        "field_name": "仅 title/metadata 时填 title 或 digest，其余填 null",
+        "quote": "逐字连续原文"
       },
       "evidence": {
-        "basis": "判断依据或对应知识库/规则/时间线要点"
+        "basis": "≤36字判断依据"
       }
     }
   ],
@@ -151,16 +144,16 @@ _SYSTEM_PROMPT = """你是一名资深中国科学技术大学团学融媒体与
     {
       "rule_id": "输入 rules 中的 rule_id",
       "status": "completed | needs_source",
-      "evidence": "简短说明本轮检查覆盖范围与结论或缺失依据"
+      "evidence": "≤36字结论或待核原件"
     }
   ],
   "entity_checks": [
     {
-      "term": "来自 entity_verification_queue 的词条",
+      "term": "待核词条",
       "entity_type": "词条类型",
       "status": "verified | suspected_issue | needs_web_verification",
-      "canonical_suggestion": "规范全称或建议写法（待查则填 null）",
-      "reason": "判断理由或待查官网方向",
+      "canonical_suggestion": "规范写法或 null",
+      "reason": "≤36字理由",
       "reusable_for_kb": false,
       "kb_candidate": null
     }
@@ -189,6 +182,8 @@ def build_semantic_messages(packet: dict[str, Any], *, max_blocks_chars: int = 2
             "contributor_label": blk.get("contributor_label"),
             "text": txt,
         }
+        if blk.get("rhetorical_register"):
+            item["rhetorical_register"] = blk["rhetorical_register"]
         if aids:
             item["asset_ids"] = aids
         if blk.get("image_alts"):
@@ -338,6 +333,11 @@ def validate_and_ground_response(
         if not (title and reason and suggestion):
             rejected_issues.append({"reason": "missing_required_text", "raw": raw})
             continue
+        t_head = title.rstrip("。；")
+        if t_head and reason != t_head and reason.startswith(t_head):
+            trimmed_r = reason[len(t_head) :].lstrip("。：:—- ")
+            if trimmed_r:
+                reason = trimmed_r
 
         loc = dict(raw.get("location") or {})
         area = str(loc.get("area") or "body").strip() or "body"

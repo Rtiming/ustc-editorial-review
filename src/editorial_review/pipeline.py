@@ -13,6 +13,8 @@ from .audit.gate import build_report
 from .audit.semantic_bridge import export_semantic_review_packet, import_semantic_findings
 from .models import RenderReport
 from .report import (
+    write_brief_markdown,
+    write_brief_pdf_report,
     write_html_report,
     write_json_report,
     write_markdown_report,
@@ -135,12 +137,30 @@ def semantic_review(path, doc, bundle):
     return issues, complete
 
 
+def _extract_semantic_notes(path, doc, bundle) -> dict[str, str]:
+    """提取已执行语义审查但标记为 needs_source（待线下原件/真机核实）的具体回执说明。"""
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(raw, dict) or raw.get("doc_id") != doc.doc_id:
+        return {}
+    active = {r.rule_id for r in bundle.rules if r.mode == "semantic_llm"}
+    notes: dict[str, str] = {}
+    for row in raw.get("reviews") or []:
+        if not isinstance(row, dict):
+            continue
+        rid = row.get("rule_id")
+        ev = str(row.get("evidence") or "").strip()
+        if rid in active and row.get("status") == "needs_source" and ev:
+            notes[rid] = ev
+    return notes
+
+
 def _export_review_pdf(report, out, enabled):
     """只登记本轮写出的文件。旧目录里可能留着上一版的同名PDF。"""
     if not enabled:
         return "skipped"
     try:
         path = write_pdf_report(report, out / "audit_report.pdf", base_dir=out)
+        write_brief_pdf_report(report, out / "audit_brief.pdf", base_dir=out)
         if path.is_file() and path.stat().st_size:
             return "generated"
     except (ImportError, OSError, RuntimeError):
@@ -184,12 +204,15 @@ class EditorialReviewPipeline:
         out = Path(out_dir)
         if matrix_preset not in ("core", "full"):
             raise ValueError("未知渲染矩阵")
+        explicit_org = None if organization in (None, "", "auto") else organization
+        explicit_kind = None if document_kind in (None, "", "auto") else document_kind
+        # 先校验显式传入的规则组合；未指定组织/体裁时待快照解析后按公众号与文本特征自动匹配。
         rules = load_rule_bundle(
             rules_dir,
             profile_ids,
             target_platform=target_platform,
-            document_kind=document_kind,
-            organization=organization,
+            document_kind=explicit_kind or "general",
+            organization=explicit_org,
         )
         snapshot = acquire(
             source,
@@ -203,6 +226,45 @@ class EditorialReviewPipeline:
             from .parse.context_analyzer import analyze_document_context
 
             analyze_document_context(doc, authorship_override=authorship)
+        doc_ctx = doc.extra.get("content_context") or {}
+        inferred_org = doc_ctx.get("inferred_org_profile")
+        if not inferred_org and not (doc.metadata.account_name or "").strip() and rules_dir is None:
+            from .paths import resolve_workspace_default_org
+
+            ws_default_org = resolve_workspace_default_org()
+        else:
+            ws_default_org = None
+        inferred_kind = doc_ctx.get("inferred_document_kind") or "general"
+        effective_org = explicit_org
+        org_source = "explicit" if explicit_org else "common_only"
+        effective_kind = explicit_kind or "general"
+        kind_source = "explicit" if (explicit_kind and explicit_kind != "general") else "default"
+        if explicit_kind in (None, "general") and inferred_kind != "general":
+            effective_kind = inferred_kind
+            kind_source = "auto_inferred"
+        candidate_auto_org = inferred_org or ws_default_org
+        if explicit_org is None and profile_ids is None and candidate_auto_org:
+            try:
+                rules = load_rule_bundle(
+                    rules_dir,
+                    None,
+                    target_platform=target_platform,
+                    document_kind=effective_kind,
+                    organization=candidate_auto_org,
+                )
+                effective_org = candidate_auto_org
+                org_source = "auto_inferred" if inferred_org else "workspace_default"
+            except ValueError:
+                effective_org = None
+                org_source = "common_only"
+        elif effective_kind != (explicit_kind or "general"):
+            rules = load_rule_bundle(
+                rules_dir,
+                profile_ids,
+                target_platform=target_platform,
+                document_kind=effective_kind,
+                organization=effective_org,
+            )
         rendered = render(doc, snapshot, out, matrix_preset, skip_render)
         ctx = AuditContext(
             doc,
@@ -234,7 +296,16 @@ class EditorialReviewPipeline:
         external, complete = (
             semantic_review(effective_semantic_path, doc, rules) if effective_semantic_path else ([], set())
         )
-        report = build_report(ctx, [*found, *external], unknown, semantic_completed=complete)
+        sem_notes = _extract_semantic_notes(effective_semantic_path, doc, rules) if effective_semantic_path else {}
+        report = build_report(
+            ctx,
+            [*found, *external],
+            unknown,
+            semantic_completed=complete,
+            semantic_notes=sem_notes,
+        )
+        report.summary["organization_source"] = org_source
+        report.summary["document_kind_source"] = kind_source
         if annotate_evidence and not skip_render and rendered.cells and doc.sanitized_html_path:
             try:
                 annotated_refs = component("render", "annotate_report_evidence")(doc, rendered, report, out)
@@ -249,6 +320,7 @@ class EditorialReviewPipeline:
         write_json_report(report, out / "audit_report.json")
         write_sarif_report(report, out / "audit_report.sarif.json")
         write_markdown_report(report, out / "audit_report.md")
+        write_brief_markdown(report, out / "audit_brief.md")
         write_html_report(report, out / "audit_report.html")
         if auto_archive:
             from .storage import DraftArchiveStore

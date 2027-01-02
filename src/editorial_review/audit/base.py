@@ -28,10 +28,62 @@ _CONTEXT_SENSITIVE_CATEGORIES = frozenset(
         "long_paragraph",
         "wordiness",
         "spacing",
+        "cjk_latin_spacing_inconsistency",
+        "range",
+    }
+)
+_LYRICAL_TOLERANT_CATEGORIES = frozenset(
+    {
+        "grammar_missing_subject",
+        "ai_cliche_prose",
+        "wordiness",
+        "long_paragraph",
+        "spacing",
         "range",
     }
 )
 _PLEONASM_BEFORE = frozenset({"连续多年蝉联"})
+
+
+def _infer_block_from_visual_finding(doc: NormalizedDocument, finding: AuditIssue):
+    """将仅有 dom_selector 或 asset_id 的视觉/动效问题映射回所属正文块，识别页头/页尾固定账号模板组件。"""
+    if finding.location.block_id:
+        return next((b for b in doc.blocks if b.block_id == finding.location.block_id), None)
+    sel = (finding.location.dom_selector or "").strip()
+    if sel and sel not in ("#js_content", "article", "body"):
+        if sel == "account_template_footer":
+            return next((b for b in doc.blocks if b.extra.get("provenance") == "account_template_footer"), None)
+        # 优先精确匹配或块选择器前缀/子孙匹配（排除顶层 #js_content > section:nth-of-type(1) 根包装）
+        matched = [
+            b
+            for b in doc.blocks
+            if b.dom_selector
+            and (
+                b.dom_selector == sel
+                or b.dom_selector.startswith(sel + " > ")
+                or sel.startswith(b.dom_selector + " > ")
+            )
+        ]
+        if matched:
+            text_matched = [b for b in matched if (b.text or "").strip()]
+            candidates = text_matched or matched
+            zones = {b.extra.get("provenance") for b in candidates}
+            if zones == {"account_template_footer"}:
+                return candidates[0]
+            if len(candidates) == 1:
+                return candidates[0]
+    aid = finding.location.asset_id or (
+        finding.evidence.get("asset_id") if isinstance(finding.evidence, dict) else None
+    )
+    if aid:
+        asset = next((a for a in doc.assets if a.asset_id == aid), None)
+        if asset and asset.block_ids:
+            owners = [b for b in doc.blocks if b.block_id in set(asset.block_ids)]
+            if owners and all(b.extra.get("provenance") == "account_template_footer" for b in owners):
+                return owners[0]
+            if len(owners) == 1:
+                return owners[0]
+    return None
 
 
 def _calibrate_issue_for_context(ctx, rule, finding):
@@ -42,12 +94,11 @@ def _calibrate_issue_for_context(ctx, rule, finding):
     publishing_account = context.get("publishing_account") or ""
     rule_profile = rule.profile_id if hasattr(rule, "profile_id") else rule.rule_ref.split("@", 1)[0]
 
-    block = None
-    if finding.location.block_id:
-        block = next((b for b in ctx.doc.blocks if b.block_id == finding.location.block_id), None)
+    block = _infer_block_from_visual_finding(ctx.doc, finding)
 
     zone = block.extra.get("provenance") if block is not None else finding.location.area
     contributor = block.extra.get("contributor_label") if block is not None else None
+    rhetorical = block.extra.get("rhetorical_register") if block is not None else None
     quoted = in_quoted_span(block, finding.location.char_span) if block is not None else False
     is_style_or_convention = finding.category in _CONTEXT_SENSITIVE_CATEGORIES or (
         finding.category == "word_usage" and finding.before in _PLEONASM_BEFORE
@@ -60,6 +111,8 @@ def _calibrate_issue_for_context(ctx, rule, finding):
         finding.evidence.setdefault("authorship_mode", authorship)
     if contributor:
         finding.evidence.setdefault("contributor_label", contributor)
+    if rhetorical:
+        finding.evidence.setdefault("rhetorical_register", rhetorical)
     if quoted:
         finding.evidence["in_quoted_span"] = True
 
@@ -102,22 +155,46 @@ def _calibrate_issue_for_context(ctx, rule, finding):
             finding.severity = "suggestion"
             finding.legacy_severity = severity_to_legacy(finding.severity)
         finding.evidence["editorial_boundary"] = "preserve_exact_quote"
-        finding.reason = f"{finding.reason}（位于引号或书名号内，改写前请确认是否须保留原话/原名）"
-    # 4. 页头/页尾固定视觉素材（如首屏动图、文末星标与关注码横幅的深色白块）
-    elif finding.category == "darkmode_white_box_glare" and authorship in (
-        "multi_contributor_compilation",
-        "contributed_submission",
-        "official_notice",
+        finding.reason = f"{finding.reason}（引号/书名号内，确认是否保留原名原话）"
+    # 3b. 散文诗式抒情导语/结语短句区（“可改可不改坚决不改”，修辞省略与诗意节奏不作发稿瓶颈）
+    elif rhetorical == "lyrical" and (is_style_or_convention or finding.category in _LYRICAL_TOLERANT_CATEGORIES):
+        if finding.severity == "minor":
+            finding.severity = "suggestion"
+            finding.legacy_severity = severity_to_legacy(finding.severity)
+        finding.evidence["editorial_boundary"] = "preserve_lyrical_voice"
+        if "抒情" not in finding.reason and "修辞" not in finding.reason:
+            finding.reason = f"{finding.reason}（位于抒情短句区，属修辞表达可保留原貌）"
+    # 4. 页头/页尾固定视觉素材（如首屏账号徽标动图、文末星标与关注码横幅的深色白块或动效体积）
+    elif finding.category in (
+        "darkmode_white_box_glare",
+        "animated_blank_first_frame",
+        "oversized_animation",
     ):
         asset_id = finding.location.asset_id or finding.evidence.get("asset_id")
         if asset_id:
             asset = next((a for a in ctx.doc.assets if a.asset_id == asset_id), None)
             if asset and asset.block_ids:
                 owner = next((b for b in ctx.doc.blocks if b.block_id == asset.block_ids[0]), None)
-                if owner and (owner.paragraph_index <= 3 or owner.extra.get("provenance") == "account_template_footer"):
+                is_header_logo = bool(owner and owner.paragraph_index == 0 and not (owner.text or "").strip())
+                is_template_chrome = bool(
+                    owner
+                    and (
+                        owner.extra.get("provenance") == "account_template_footer"
+                        or is_header_logo
+                        or (
+                            owner.paragraph_index <= 3
+                            and authorship
+                            in ("multi_contributor_compilation", "contributed_submission", "official_notice")
+                        )
+                    )
+                )
+                if is_template_chrome:
                     finding.evidence["context_zone"] = "account_template_chrome"
                     finding.evidence["editorial_boundary"] = "account_template_level"
-                    finding.suggestion = f"{finding.suggestion}（属账号固定头尾视觉组件，优化模板一次即可惠及后续推送）"
+                    if "账号固定头尾" not in finding.suggestion:
+                        finding.suggestion = (
+                            f"{finding.suggestion}（属账号固定头尾视觉组件，优化模板一次即可惠及后续推送）"
+                        )
     return finding
 
 

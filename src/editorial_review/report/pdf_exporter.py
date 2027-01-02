@@ -22,7 +22,11 @@ from .triage import (
     PRIORITY_META,
     PRIORITY_ORDER,
     VERDICT_LABELS,
+    build_brief_digest,
     build_triage_summary,
+    compact_reason_only,
+    format_human_locations,
+    group_human_gates_for_display,
 )
 
 _PDF_ORIGIN = "https://pdf-report.local"
@@ -200,12 +204,13 @@ tr { break-inside: avoid; }
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 12px;
   border-bottom: 2px solid #0F2942;
   padding-bottom: 3px;
   margin: 14px 0 8px;
 }
-.section-head h2 { font-size: 12pt; }
-.section-sub { font-size: 8pt; color: #475569; }
+.section-head h2 { font-size: 12pt; white-space: nowrap; flex-shrink: 0; }
+.section-sub { font-size: 8pt; color: #475569; text-align: right; }
 .domain-bar {
   background: #F1F5F9;
   border-left: 4px solid #0F2942;
@@ -583,16 +588,27 @@ def build_printable_html(
         quote = str(loc.get("quote") or "").strip()
         before = item.get("before")
         after = item.get("after")
-        rules_str = "、".join(ev.get("applicable_rules") or [item.get("rule_ref") or item.get("rule_id") or ""])
+        raw_rules = ev.get("applicable_rules") or [item.get("rule_ref") or item.get("rule_id") or ""]
+        short_rules = []
+        for r_item in raw_rules:
+            tok = str(r_item or "").split("/", 1)[-1].split("@", 1)[0].strip()
+            if tok and tok not in short_rules:
+                short_rules.append(tok)
+        rules_str = "、".join(short_rules)
+        clean_r = compact_reason_only(item.get("title"), item.get("reason"))
+        sugg = str(item.get("suggestion") or "").strip()
 
         left_parts = []
         if quote:
-            left_parts.append(f"<div class='quote-box'>原文：{_esc(quote[:180])}</div>")
-        left_parts.append(f"<div class='kv-line'><b>问题原因：</b>{_esc(item.get('reason'))}</div>")
-        left_parts.append(f"<div class='kv-line'><b>修改建议：</b>{_esc(item.get('suggestion'))}</div>")
+            left_parts.append(f"<div class='quote-box'>原文：{_esc(quote[:140])}</div>")
+        if clean_r:
+            left_parts.append(f"<div class='kv-line'><b>病因：</b>{_esc(clean_r)}</div>")
+        skip_redundant_sugg = bool(after and sugg in (f"建议改为「{after}」", f"改为「{after}」"))
+        if sugg and not skip_redundant_sugg:
+            left_parts.append(f"<div class='kv-line'><b>改法：</b>{_esc(sugg)}</div>")
         if before or after:
             left_parts.append(
-                "<div class='diff-box'>修改对照："
+                "<div class='diff-box'>对照："
                 f"<span class='diff-before'>{_esc(before or '—')}</span> → "
                 f"<span class='diff-after'>{_esc(after or '待核实')}</span></div>"
             )
@@ -601,10 +617,11 @@ def build_printable_html(
             extra_tags.append(tr["scope_label"])
         if ev.get("contributor_label"):
             extra_tags.append(f"来稿：{ev['contributor_label']}")
+        human_loc = format_human_locations(loc, item.get("related_locations") or [])
         left_parts.append(
-            f"<div class='foot-meta'>定位：{_esc(_format_loc(loc))}"
+            f"<div class='foot-meta'>定位：{_esc(human_loc)}"
             + (f" ｜ 归属：{_esc(' · '.join(extra_tags))}" if extra_tags else "")
-            + f"<br>依据：{_esc(rules_str)}</div>"
+            + f" ｜ 依据：{_esc(rules_str)}</div>"
         )
 
         right_html = ""
@@ -721,11 +738,13 @@ def build_printable_html(
             "</tr></thead><tbody>"
         )
         for item in info_items:
+            clean_r = compact_reason_only(item.get("title"), item.get("reason"))
+            rec_txt = f"{_esc(item.get('title'))} — {_esc(clean_r)}" if clean_r else _esc(item.get("title"))
             parts.append(
                 "<tr>"
                 f"<td class='mono'>{_esc(item.get('issue_id'))}</td>"
                 f"<td>{_esc(item['triage']['category_label'])}</td>"
-                f"<td>{_esc(item.get('title'))} — {_esc(item.get('reason'))}</td>"
+                f"<td>{rec_txt}</td>"
                 f"<td>{_esc(item.get('suggestion'))}</td>"
                 "</tr>"
             )
@@ -813,14 +832,21 @@ def build_printable_html(
                     "</tr>"
                 )
             parts.append("</tbody></table>")
-        for a in anims[:3]:
+        flagged_anim_ids = {
+            (i.get("location") or {}).get("asset_id")
+            for i in enriched
+            if i.get("category") in ("animated_blank_first_frame", "oversized_animation")
+        }
+        for a in anims:
+            if a.get("asset_id") not in flagged_anim_ids:
+                continue
             sheet_url = register_img(a.get("keyframe_sheet_path"))
             if sheet_url:
                 dur_s = round((a.get("total_duration_ms") or 0) / 1000.0, 2)
                 kb_sz = round((a.get("byte_size") or 0) / 1024.0, 1)
                 parts.append(
                     "<div class='anim-box'>"
-                    f"<b>动图关键帧双底色对照：{_esc(a.get('asset_id'))}</b>"
+                    f"<b>需关注的动图关键帧对照：{_esc(a.get('asset_id'))}</b>"
                     f"（{_esc(a.get('format'))} {a.get('width')}×{a.get('height')} · {a.get('n_frames')}帧 / {dur_s}s / {kb_sz}KB · 峰值终态帧 #f{a.get('peak_frame_index')}）"
                     f"<img src='{sheet_url}' alt='动图关键帧'></div>"
                 )
@@ -858,19 +884,23 @@ def build_printable_html(
         "<th style='width:12%'>签字</th><th style='width:10%'>日期</th>"
         "</tr></thead><tbody>"
     )
-    for g in gates:
-        raw_title = str(g.get("title") or "").strip()
-        gate_desc = raw_title if len(raw_title) <= 110 else (raw_title[:108].rstrip("，、；") + "…")
-        parts.append(
-            "<tr>"
-            f"<td class='mono'>{_esc(g.get('gate_id'))}</td>"
-            f"<td><b>{_esc(g.get('role'))}</b></td>"
-            f"<td>{_esc(gate_desc)}</td>"
-            "<td style='white-space:nowrap'>□ 同意　□ 修改</td>"
-            f"<td>{_esc(g.get('reviewer') or '')}</td>"
-            f"<td>{_esc(g.get('decided_at') or '')}</td>"
-            "</tr>"
-        )
+    for grp in group_human_gates_for_display(gates):
+        raw_title = str(grp.get("title") or "").strip()
+        gate_desc = raw_title if len(raw_title) <= 96 else (raw_title[:94].rstrip("，、；") + "…")
+        items_in_grp = grp["items"]
+        span = len(items_in_grp)
+        for idx, g in enumerate(items_in_grp):
+            desc_cell = f"<td rowspan='{span}'>{_esc(gate_desc)}</td>" if idx == 0 else ""
+            parts.append(
+                "<tr>"
+                f"<td class='mono'>{_esc(g.get('gate_id'))}</td>"
+                f"<td><b>{_esc(g.get('role'))}</b></td>"
+                f"{desc_cell}"
+                "<td style='white-space:nowrap'>□ 同意　□ 修改</td>"
+                f"<td>{_esc(g.get('reviewer') or '')}</td>"
+                f"<td>{_esc(g.get('decided_at') or '')}</td>"
+                "</tr>"
+            )
     parts.append("</tbody></table>")
     parts.append(
         "<div class='signoff-note'>注：自动化审校与AI代理核查用于辅助排错与证据留痕，不替代责任编辑与分管领导的三审三校和微信真机预览终验。</div>"
@@ -915,6 +945,233 @@ def write_pdf_report(
         _render_pdf(out_pdf, html, file_map, page_url, header_tpl, footer_tpl, sync_playwright)
     except PlaywrightError as exc:
         raise RuntimeError("PDF渲染失败，请检查本机Chromium与Playwright") from exc
+    return out_pdf
+
+
+_BRIEF_CSS = """
+@page { size: A4 portrait; margin: 12mm 11mm 13mm 11mm; }
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; color: #0F172A; background: #FFFFFF;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  font-size: 9pt; line-height: 1.45;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.hdr {
+  border-top: 3.5px solid #0F2942; border-bottom: 1px solid #CBD5E1;
+  padding: 7px 0 8px; margin-bottom: 7px;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+}
+.kicker { font-size: 7.6pt; color: #475569; font-weight: 600; letter-spacing: 0.04em; }
+.title { font-size: 13.5pt; font-weight: 800; color: #0F2942; margin: 2px 0 3px; line-height: 1.25; }
+.meta { font-size: 7.9pt; color: #475569; }
+.badge {
+  display: inline-block; padding: 4px 10px; border-radius: 5px;
+  font-size: 8.6pt; font-weight: 700; white-space: nowrap;
+}
+.b-rev { background: #FFF1F2; color: #BE123C; border: 1px solid #FECDD3; }
+.b-warn { background: #FFF7ED; color: #9A3412; border: 1px solid #FED7AA; }
+.b-pass { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+.tone {
+  background: #F8FAFC; border-left: 3px solid #0F2942;
+  padding: 4.5px 9px; font-size: 8.1pt; color: #334155; margin-bottom: 8px; border-radius: 0 4px 4px 0;
+}
+.sec {
+  font-size: 9.8pt; font-weight: 800; color: #0F2942;
+  border-bottom: 1.5px solid #0F2942; padding-bottom: 2px; margin: 8px 0 6px;
+  display: flex; justify-content: space-between; align-items: baseline;
+}
+.sec span { font-size: 7.6pt; font-weight: 500; color: #64748B; }
+.card {
+  border: 1px solid #CBD5E1; border-left: 3.5px solid #BE123C;
+  border-radius: 5px; padding: 6px 8px; margin-bottom: 5.5px;
+  break-inside: avoid; page-break-inside: avoid;
+}
+.card.p2 { border-left-color: #C2410C; }
+.card-grid { display: grid; grid-template-columns: 1fr; gap: 8px; align-items: center; }
+.card-grid.has-img { grid-template-columns: 1.52fr 0.78fr; }
+.ctitle { font-size: 9.1pt; font-weight: 700; color: #0F172A; margin-bottom: 2.5px; }
+.pill {
+  display: inline-block; font-size: 7.2pt; font-weight: 700;
+  padding: 0.5px 5px; border-radius: 3px; margin-right: 5px; vertical-align: 1px;
+}
+.p-p1 { background: #FFF1F2; color: #BE123C; border: 1px solid #FECDD3; }
+.p-p2 { background: #FFF7ED; color: #C2410C; border: 1px solid #FED7AA; }
+.loc { font-size: 7.5pt; font-weight: 500; color: #64748B; margin-left: 4px; }
+.line { font-size: 8.2pt; color: #1E293B; margin: 1.5px 0; }
+.diff {
+  background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 4px;
+  padding: 2.5px 6px; margin-top: 3px; font-size: 8pt; line-height: 1.38;
+}
+.del { color: #B91C1C; text-decoration: line-through; }
+.ins { color: #047857; font-weight: 700; }
+.thumb {
+  border: 1px solid #E2E8F0; border-radius: 4px; background: #F8FAFC;
+  padding: 2px; text-align: center;
+}
+.thumb img {
+  max-width: 100%; max-height: 98px; width: auto; height: auto;
+  object-fit: contain; display: block; margin: 0 auto;
+}
+.checks {
+  background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 5px;
+  padding: 6px 9px; margin-top: 7px; break-inside: avoid;
+}
+.chk-item { font-size: 8.1pt; color: #1E293B; margin: 2px 0; }
+"""
+
+
+def build_brief_printable_html(
+    report: Any,
+    base_dir: str | Path,
+    *,
+    asset_prefix: str = "files/",
+) -> tuple[str, dict[str, Path]]:
+    """构造面向直接转发给作者/美编的一页式极简审稿修改单 HTML。"""
+    raw = report.to_dict() if hasattr(report, "to_dict") else dict(report)
+    d = clean_data(raw)
+    root = Path(base_dir).resolve()
+    brief = build_brief_digest(d)
+    summary = d.get("summary") or {}
+    meta = d.get("metadata_snapshot") or {}
+
+    file_map: dict[str, Path] = {}
+    rev_map: dict[Path, str] = {}
+
+    def register_img(ref: str | None) -> str | None:
+        if not ref:
+            return None
+        cand = (root / ref).resolve()
+        if not cand.is_relative_to(root) or cand.suffix.lower() not in _MIME_BY_EXT or not cand.is_file():
+            return None
+        if cand in rev_map:
+            return f"{asset_prefix}{rev_map[cand]}"
+        token = f"bimg_{len(file_map) + 1:04d}{cand.suffix.lower()}"
+        file_map[token] = cand
+        rev_map[cand] = token
+        return f"{asset_prefix}{token}"
+
+    cv = str(summary.get("content_verdict") or "pass")
+    b_cls = "b-pass" if cv == "pass" else ("b-warn" if cv == "pass_with_warnings" else "b-rev")
+    acc = meta.get("account_name") or d.get("organization") or "—"
+    gen_date = str(d.get("generated_at") or "")[:10]
+    c_items = brief["content_items"]
+    l_items = brief["layout_items"]
+
+    parts = [
+        "<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'>",
+        f"<title>审稿修改单 · {_esc(d.get('document_title') or '未命名文稿')}</title>",
+        f"<style>{_BRIEF_CSS}</style></head><body>",
+        "<header class='hdr'><div>"
+        "<div class='kicker'>中国科大团学新媒体 · 审稿修改单（一页精简版）</div>"
+        f"<div class='title'>{_esc(d.get('document_title') or '未命名文稿')}</div>"
+        f"<div class='meta'>发布账号：<b>{_esc(acc)}</b>　｜　审校日期：{_esc(gen_date)}"
+        f"　｜　待办汇总：正文 <b>{len(c_items)}</b> 项 · 版式 <b>{len(l_items)}</b> 项</div>"
+        "</div>"
+        f"<span class='badge {b_cls}'>{_esc(VERDICT_LABELS.get(cv, cv))}</span>"
+        "</header>",
+        f"<div class='tone'>{_esc(brief['tone_note'])}</div>",
+    ]
+
+    def render_brief_card(idx: int, it: dict[str, Any]) -> str:
+        tr = it["triage"]
+        ev = it.get("evidence") or {}
+        loc = it.get("location") or {}
+        prio = tr["priority"]
+        p_cls = "p-p2" if prio == "P2" else "p-p1"
+        c_cls = "card p2" if prio == "P2" else "card"
+        loc_txt = format_human_locations(
+            loc,
+            it.get("related_locations"),
+            context_zone=str(ev.get("context_zone") or ""),
+            contributor_label=str(ev.get("contributor_label") or ""),
+        )
+        img_url = register_img(ev.get("annotated_evidence_path") or loc.get("screenshot_ref"))
+        clean_r = compact_reason_only(it.get("title"), it.get("reason"))
+        before, after = it.get("before"), it.get("after")
+        sugg = str(it.get("suggestion") or "").strip()
+
+        lines_html = [
+            "<div class='ctitle'>"
+            f"<span class='pill {p_cls}'>{_esc(prio)} {_esc(tr['priority_label'])}</span>"
+            f"{idx}. {_esc(it.get('title'))}"
+            f"<span class='loc'>（{_esc(loc_txt)}）</span></div>"
+        ]
+        if clean_r:
+            lines_html.append(f"<div class='line'><b>问题：</b>{_esc(clean_r)}</div>")
+        if before and after:
+            if sugg and str(after) not in sugg:
+                lines_html.append(f"<div class='line'><b>改法：</b>{_esc(sugg)}</div>")
+            lines_html.append(
+                f"<div class='diff'><span class='del'>{_esc(before)}</span> → <span class='ins'>{_esc(after)}</span></div>"
+            )
+        elif sugg:
+            lines_html.append(f"<div class='line'><b>改法：</b>{_esc(sugg)}</div>")
+
+        right = f"<div class='thumb'><img src='{img_url}' alt='圈注'></div>" if img_url else ""
+        g_cls = "card-grid has-img" if img_url else "card-grid"
+        return f"<div class='{c_cls}'><div class='{g_cls}'><div>{''.join(lines_html)}</div>{right}</div></div>"
+
+    if c_items:
+        parts.append(
+            f"<div class='sec'><div>一、正文与赛制修改（交文案 · {len(c_items)}项）</div>"
+            "<span>核准事实排期与条款自洽</span></div>"
+        )
+        for idx, item in enumerate(c_items, 1):
+            parts.append(render_brief_card(idx, item))
+
+    if l_items:
+        parts.append(
+            f"<div class='sec'><div>二、版面与模板微调（交美编 · {len(l_items)}项）</div>"
+            "<span>模板层改一次即可惠及后续推送</span></div>"
+        )
+        for idx, item in enumerate(l_items, 1):
+            parts.append(render_brief_card(idx, item))
+
+    if not c_items and not l_items:
+        parts.append("<div class='checks'><b>正文与版面未检出必改缺陷</b>，完成下方发前勾核即可进入签发。</div>")
+
+    if brief["pre_publish_checks"]:
+        parts.append("<div class='sec'><div>三、发前核对与签发（勾选即发）</div><span>真机终验与三审留痕</span></div>")
+        parts.append("<div class='checks'>")
+        for chk in brief["pre_publish_checks"]:
+            parts.append(f"<div class='chk-item'>□ {_esc(chk)}</div>")
+        parts.append("</div>")
+
+    parts.append("</body></html>")
+    return "".join(parts), file_map
+
+
+def write_brief_pdf_report(
+    report: Any,
+    pdf_path: str | Path,
+    *,
+    base_dir: str | Path | None = None,
+) -> Path:
+    """将审校结果离线渲染为一页式极简修改单 PDF（方便直接转发给文案与美编）。"""
+    out_pdf = Path(pdf_path).resolve()
+    out_pdf.parent.mkdir(parents=True, exist_ok=True)
+    root = Path(base_dir or out_pdf.parent).resolve()
+
+    raw = report.to_dict() if hasattr(report, "to_dict") else dict(report)
+    title_short = str(clean_data(raw).get("document_title") or "未命名文稿")[:28]
+    html, file_map = build_brief_printable_html(raw, root, asset_prefix=f"{_PDF_ORIGIN}/files/")
+
+    from playwright.sync_api import Error as PlaywrightError
+    from playwright.sync_api import sync_playwright
+
+    page_url = f"{_PDF_ORIGIN}/brief.html"
+    header_tpl = "<div></div>"
+    footer_tpl = (
+        "<div style='width:100%;font-size:7pt;color:#94A3B8;padding:0 11mm;"
+        "display:flex;justify-content:space-between;font-family:PingFang SC,Microsoft YaHei,sans-serif;'>"
+        f"<span>审稿修改单（精简版） · {_esc(title_short)}</span>"
+        "<span>第 <span class='pageNumber'></span> / <span class='totalPages'></span> 页</span></div>"
+    )
+    try:
+        _render_pdf(out_pdf, html, file_map, page_url, header_tpl, footer_tpl, sync_playwright)
+    except PlaywrightError as exc:
+        raise RuntimeError("简版PDF渲染失败，请检查本机Chromium与Playwright") from exc
     return out_pdf
 
 

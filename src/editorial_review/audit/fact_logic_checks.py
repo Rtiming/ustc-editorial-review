@@ -11,13 +11,28 @@ WEEK = "一二三四五六日"
 
 
 def publication_year(doc):
-    raw = doc.metadata.create_time_iso or doc.metadata.publish_time_iso
+    dt = reference_date(doc)
+    return dt.year if dt else None
+
+
+def reference_date(doc) -> date | None:
+    raw = doc.metadata.publish_time_iso or doc.metadata.create_time_iso or doc.metadata.server_time_iso
     if raw:
         try:
             stamp = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-            return (stamp.astimezone(ZoneInfo("Asia/Shanghai")) if stamp.tzinfo else stamp).year
+            return (stamp.astimezone(ZoneInfo("Asia/Shanghai")) if stamp.tzinfo else stamp).date()
         except ValueError:
             pass
+    return None
+
+
+_UPCOMING_BANNER_RE = re.compile(r"即将(?:开启|开始|启动|来袭|上线|拉开帷幕)|敬请期待")
+_ENROLL_WINDOW_RE = re.compile(
+    r"(?:报名|提交|征集|投稿|参与|收集)[^。！？\n]{0,28}?(?:时间|日期|期限)?(?:为|是|[：:])?\s*"
+    + DATE
+    + r"\s*(?:至|到|——?|~|～)\s*"
+    + DATE
+)
 
 
 @registry.register("offline.date.weekday_consistency")
@@ -47,7 +62,7 @@ def dates(ctx, r):
                         suggestion=f"若活动日期无误，星期应为星期{wd}",
                     )
                 )
-        for m in re.finditer(DATE + r"\s*(?:至|到|—)\s*" + DATE, t):
+        for m in re.finditer(DATE + r"\s*(?:至|到|——?|~|～)\s*" + DATE, t):
             y1, mo1, d1, y2, mo2, d2 = m.groups()
             if y1 or year:
                 try:
@@ -57,6 +72,59 @@ def dates(ctx, r):
                     continue
                 if end < start and (y2 or mo1 == mo2):
                     out.append(emit(ctx, r, b, m, "date_order", "日期区间结束早于开始", severity="major"))
+    ref_dt = reference_date(ctx.doc)
+    if ref_dt:
+        head_texts = [ctx.doc.metadata.title or ""] + [
+            blk.text
+            for blk in ctx.doc.blocks[:15]
+            if blk.role in ("heading", "subheading", "svg_text") or blk.paragraph_index <= 3
+        ]
+        claims_upcoming = any(_UPCOMING_BANNER_RE.search(ht or "") for ht in head_texts)
+        for b, t in editable_blocks(ctx):
+            if b.extra.get("provenance") == "account_template_footer":
+                continue
+            for m in _ENROLL_WINDOW_RE.finditer(t):
+                y1, mo1, d1, y2, mo2, d2 = m.groups()
+                if not (y1 or y2):
+                    continue
+                try:
+                    start = date(int(y1 or y2), int(mo1), int(d1))
+                    end = date(int(y2 or y1), int(mo2), int(d2))
+                except ValueError:
+                    continue
+                if end < start:
+                    continue
+                if claims_upcoming and end < ref_dt:
+                    out.append(
+                        emit(
+                            ctx,
+                            r,
+                            b,
+                            m,
+                            "expired_activity_window",
+                            "正文报名或征集截止日期早于当前稿件时间",
+                            severity="major",
+                            reason=f"稿件时间为 {ref_dt.isoformat()}，标题或首屏按预告发布，但此处截止日期（{end.isoformat()}）已过期",
+                            suggestion="核对是否误留往期/旧草稿日期，并与报名后台实际排期同步更新",
+                        )
+                    )
+                elif claims_upcoming and start < ref_dt <= end:
+                    out.append(
+                        emit(
+                            ctx,
+                            r,
+                            b,
+                            m,
+                            "timeline_contradiction",
+                            "标题或首屏称“即将开启”但正文起始日期已过",
+                            severity="major",
+                            reason=(
+                                f"稿件时间为 {ref_dt.isoformat()}，标题或首屏写“即将开启/即将开始”，"
+                                f"但此处起始日期为 {start.isoformat()}（已过去 {(ref_dt - start).days} 天，距 {end.isoformat()} 截止仅剩 {(end - ref_dt).days} 天）"
+                            ),
+                            suggestion="与后台实际开放时间对齐：若已开放则将标题/首屏“即将开启”改为“正在进行/征集开启”，若延期发稿则顺延起止日期",
+                        )
+                    )
     starts, ends = [], []
     for b, t in editable_blocks(ctx):
         for m in re.finditer(r"(开始|起始|截止|结束)(?:日期|时间)?[：:\s]*" + DATE, t):
@@ -174,6 +242,41 @@ def residue(ctx, r):
                 severity="suggestion",
                 reason=f"同篇同时使用了多种时段连接符（{'、'.join(sorted(time_seps))}）",
                 suggestion=f"建议全文统一使用一字线或规范时段写法，如「{std_after}」",
+            )
+        )
+    # 同篇中英文间距体例一致性核查（如全文多处“AI辅助”无空格，个别段落混入“AI 辅助”带空格）
+    tight_hits: list[tuple[object, re.Match]] = []
+    spaced_hits: list[tuple[object, re.Match]] = []
+    for b, t in editable_blocks(ctx):
+        if b.extra.get("provenance") != "editorial_frame":
+            continue
+        for m in re.finditer(r"(?:[\u3400-\u9fff][A-Z]{2,6}|[A-Z]{2,6}[\u3400-\u9fff])", t):
+            tight_hits.append((b, m))
+        for m in re.finditer(
+            r"(?:[\u3400-\u9fff] +[A-Z]{2,6}(?![A-Za-z])|(?<![A-Za-z])[A-Z]{2,6} +[\u3400-\u9fff])", t
+        ):
+            spaced_hits.append((b, m))
+    if tight_hits and spaced_hits and (len(tight_hits) >= 3 or len(spaced_hits) >= 3):
+        minority = spaced_hits if len(tight_hits) >= len(spaced_hits) else tight_hits
+        prefer_tight = len(tight_hits) >= len(spaced_hits)
+        b, m = minority[0]
+        fixed = (
+            re.sub(r" +", "", m[0])
+            if prefer_tight
+            else re.sub(r"([\u3400-\u9fff])([A-Z])", r"\1 \2", re.sub(r"([A-Z])([\u3400-\u9fff])", r"\1 \2", m[0]))
+        )
+        out.append(
+            emit(
+                ctx,
+                r,
+                b,
+                m,
+                "cjk_latin_spacing_inconsistency",
+                "同篇中英文间距体例不统一",
+                fixed,
+                severity="suggestion",
+                reason=f"同篇编者正文中同时存在中英紧贴（{len(tight_hits)} 处）与中英加空格（{len(spaced_hits)} 处）两种体例",
+                suggestion=f"建议全文统一中英文混排间距体例，如将此处统一为「{fixed}」",
             )
         )
     return out, []

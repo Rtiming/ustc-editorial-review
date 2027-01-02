@@ -165,7 +165,7 @@
     {
       "rule_id": "ustc.three_review_three_proof_signoff",
       "revision": "1.0.0",
-      "statement": "新闻及新媒体发布执行分级审核和三审三校。校新闻网走“新闻投稿申请”，经单位审核、适用的职能部门复审及宣传部终审。部门网站依本单位流程审核。一级新媒体由党委宣传部分管领导审核，二、三级平台由本单位分管领导或指定审核人同意，向校级官方新媒体投稿走“新媒体投稿申请”及宣传部终审。境内媒体采访、重大新闻发布按各自适用流程审批。",
+      "statement": "按宣字〔2025〕8号、9号执行分级审核与三审三校签发留痕；二、三级新媒体经本单位分管领导或指定审核人同意后发布，向校新闻网或校级新媒体投稿走对应报审流程。",
       "authority": "institution_rule",
       "status": "confirmed",
       "mode": "human_gate",
@@ -301,7 +301,7 @@
     {
       "rule_id": "ustc.account_registration_boundary",
       "revision": "1.0.0",
-      "statement": "以学校或校内单位名义运营时按平台级别检查账号设立、备案、变更和年审。二、三级平台经主办单位确认后报党委宣传部、网络信息办公室审批备案，已备案账号按要求年审，职务或工作相关个人账号向所在单位报备。使用学校标识的个人账号按适用条款受监督。留存账号层证据及本次稿件审核回执。",
+      "statement": "账号层须按平台级别完成党委宣传部、网信办备案与年度审核（账号级周期留档，与单篇签发分离）。",
       "authority": "institution_rule",
       "status": "confirmed",
       "mode": "human_gate",
@@ -312,6 +312,7 @@
       "fix_effort": "human_decision",
       "check_ref": "human.meta.account_registration_check",
       "params": {
+        "required": false,
         "oa_process": "新媒体备案申请",
         "checks": [
           "platform_level",

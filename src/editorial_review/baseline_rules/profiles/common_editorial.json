@@ -291,12 +291,15 @@
     {
       "rule_id": "editorial.visual_preview_and_caption",
       "revision": "1.1.0",
-      "statement": "图文发布前须结合清晰手机预览或逐页渲染图核查：书封比例与肖像不误裁脸、二维码四边清晰可扫、图注与画面事实一致（无证据不写左右顺序）、段落无异常溢出或空白。纯文本检查不替代本项视觉验收。",
+      "statement": "发前真机预览确认：封面与人物无误裁、二维码清晰可扫、图注与画面一致、版面无异常遮挡裁剪。",
       "authority": "editorial_standard",
       "status": "confirmed",
       "mode": "human_gate",
       "severity": "warning",
       "check_ref": "visual.mobile_render_and_captions",
+      "params": {
+        "required": false
+      },
       "source_refs": [
         "skill-xiumi-review",
         "skill-event-news"
@@ -570,7 +573,7 @@
       "revision": "1.0.0",
       "statement": "按实际行框和截图查相邻正文、标题、图注与浮层的文字遮盖，记录相交区域和可见性。正常装饰叠放按具体版式判断。",
       "authority": "editorial_standard",
-      "status": "candidate",
+      "status": "confirmed",
       "mode": "render_visual",
       "severity": "warning",
       "dimension": "layout_visual",
@@ -595,7 +598,10 @@
       "source_refs": [
         "editorial-research-20261203"
       ],
-      "confirmation": null,
+      "confirmation": {
+        "by": "本地多视口渲染验收基线",
+        "at": "2027-01-02"
+      },
       "valid_from": null,
       "valid_until": null
     },
@@ -604,7 +610,7 @@
       "revision": "1.0.0",
       "statement": "检查横向滚动、正文突出容器及内容裁剪，保留发生视口和裁片。可滚动容器、装饰溢出及有意封面裁切按用途判断。",
       "authority": "editorial_standard",
-      "status": "candidate",
+      "status": "confirmed",
       "mode": "render_visual",
       "severity": "warning",
       "dimension": "layout_visual",
@@ -630,7 +636,10 @@
       "source_refs": [
         "editorial-research-20261203"
       ],
-      "confirmation": null,
+      "confirmation": {
+        "by": "本地多视口渲染验收基线",
+        "at": "2027-01-02"
+      },
       "valid_from": null,
       "valid_until": null
     },
@@ -674,7 +683,7 @@
       "revision": "1.0.0",
       "statement": "检查图片解码、拉伸和裁切，并对原图和实际显示尺寸的裁片尝试离线识别二维码。按本期材料核对用途，开放状态和真机可扫性另行验证。",
       "authority": "editorial_standard",
-      "status": "candidate",
+      "status": "confirmed",
       "mode": "render_visual",
       "severity": "warning",
       "dimension": "layout_visual",
@@ -706,7 +715,10 @@
       "source_refs": [
         "editorial-research-20261203"
       ],
-      "confirmation": null,
+      "confirmation": {
+        "by": "本地多视口渲染验收基线",
+        "at": "2027-01-02"
+      },
       "valid_from": null,
       "valid_until": null
     },
@@ -812,8 +824,8 @@
     },
     {
       "rule_id": "editorial.semantic_logic_science_and_prose",
-      "revision": "1.0.0",
-      "statement": "逐段深度核查正文语义逻辑、语言质量与专业/科普事实准确性：排查动宾与主谓搭配语病、前后文时间/因果/主语逻辑冲突、已穷尽全部列举对象却误加“等/等地”、声称数目与列举项数或并列结构失衡、正文与紧邻配图/图注衔接缺失、科普与学科实验原理写反或概念不严谨，以及外标题、内页副标题、摘要与正文活动全称不一致和空洞失真的AI套话。",
+      "revision": "1.1.0",
+      "statement": "核查时间线与前后条款冲突、已穷尽对象误加“等/等地”、数目与图文衔接、科普原理准确性、标题专名一致性及妨碍理解的真语病；导语结语的散文诗式短句、承前省主语与节令修辞按“可改可不改坚决不改”豁免。",
       "authority": "editorial_standard",
       "status": "confirmed",
       "mode": "semantic_llm",
@@ -825,6 +837,7 @@
       "check_ref": "semantic.fact.logic_science_and_prose",
       "params": {
         "required": true,
+        "respect_poetic_and_rhetorical_prose": true,
         "check_axes": [
           "scientific_and_domain_accuracy",
           "timeline_and_causal_logic",

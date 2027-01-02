@@ -9,7 +9,12 @@ from .base import pending
 def merge_issues(issues):
     groups = {}
     for item in issues:
-        groups.setdefault(item.fingerprint, []).append(item)
+        q = (item.location.quote or "").strip()
+        if item.category in ("horizontal_overflows", "clipped_text") and len(q) >= 8:
+            key = ("visual_quote", item.rule_id, item.category, q)
+        else:
+            key = ("fp", item.fingerprint)
+        groups.setdefault(key, []).append(item)
     merged = []
     for group in groups.values():
         primary = min(group, key=lambda x: (x.state != "confirmed", VALID_SEVERITIES.index(x.severity)))
@@ -32,18 +37,26 @@ def merge_issues(issues):
 
 
 def _absorb_subsumed_preflight_issues(issues):
-    """当深度语义审校已对同一引文给出更严重的升级结论时，折叠同位置的离线疑似初筛项，避免重复提醒。"""
-    preflight_categories = {"anonymous_direct_quote"}
+    """当深度语义审校已对同一引文给出更严重或更完整的升级结论时，折叠同位置的离线初筛项，避免重复提醒。"""
+    preflight_categories = {
+        "anonymous_direct_quote",
+        "timeline_contradiction",
+        "expired_activity_window",
+        "date_range_dash",
+    }
     semantic_high = [
         item
         for item in issues
-        if item.executor == "semantic_llm" and item.severity in ("blocker", "major") and item.location.quote
+        if item.executor == "semantic_llm" and item.severity in ("blocker", "major", "minor") and item.location.quote
     ]
     if not semantic_high:
         return issues
     kept = []
     for item in issues:
-        if item.executor != "semantic_llm" and item.category in preflight_categories and item.state == "suspected":
+        if item.executor != "semantic_llm" and item.category in preflight_categories:
+            if item.category == "anonymous_direct_quote" and item.state != "suspected":
+                kept.append(item)
+                continue
             q = item.location.quote or ""
             matched_sem = next(
                 (
@@ -52,6 +65,7 @@ def _absorb_subsumed_preflight_issues(issues):
                     if sem.location.block_id == item.location.block_id
                     and q
                     and (q in sem.location.quote or sem.location.quote in q)
+                    and VALID_SEVERITIES.index(sem.severity) <= VALID_SEVERITIES.index(item.severity)
                 ),
                 None,
             )
@@ -65,10 +79,15 @@ def _absorb_subsumed_preflight_issues(issues):
     return kept
 
 
-def build_report(ctx, issues, unverified, *, semantic_completed=()):
+def build_report(ctx, issues, unverified, *, semantic_completed=(), semantic_notes=None):
     doc, bundle = ctx.doc, ctx.rule_bundle
     issues = merge_issues(_absorb_subsumed_preflight_issues(issues))
     unknown = list(unverified)
+    sem_notes = dict(semantic_notes or {})
+    rules_with_issues = {i.rule_id for i in issues if i.severity in ("blocker", "major", "minor")}
+    has_org_signoff_gate = any(
+        r.mode == "human_gate" and r.layer == "organization" and "signoff" in r.check_ref for r in bundle.rules
+    )
     if doc.coverage.get("body") in ("partial", "unavailable"):
         unknown.append(
             UnverifiedItem("", "release_readiness", "source.body", True, "未取得完整正文", "补齐本期稿件快照")
@@ -82,15 +101,37 @@ def build_report(ctx, issues, unverified, *, semantic_completed=()):
     gates = []
     for r in bundle.rules:
         if r.mode == "semantic_llm" and r.rule_id not in semantic_completed:
-            unknown.append(
-                pending(
-                    r,
-                    "语义规则尚未逐条核验",
-                    "按待审包核对本期证据",
-                    required=r.params.get("required", True),
+            note = sem_notes.get(r.rule_id, "").strip()
+            if note:
+                # 已完成文本语义审查、仅剩线下材料/真机后台核对：展示具体待核结论；
+                # 若该规则已提报具体 P0-P2 问题项，或属常规署名/未开原创元数据核对，不重复作为硬性证据缺口锁死。
+                still_required = bool(
+                    r.params.get("required", True)
+                    and r.rule_id not in rules_with_issues
+                    and r.rule_id not in ("editorial.attribution_and_credits", "wx.copyright_and_originality")
                 )
-            )
+                short_note = note if len(note) <= 68 else (note[:66].rstrip("，、；。") + "…")
+                unknown.append(
+                    pending(
+                        r,
+                        short_note,
+                        "发前按上述提示核对线下原件或真机后台",
+                        required=still_required,
+                    )
+                )
+            else:
+                unknown.append(
+                    pending(
+                        r,
+                        "语义规则尚未逐条核验",
+                        "运行语义审校并合并回执",
+                        required=r.params.get("required", True),
+                    )
+                )
         if r.mode == "human_gate":
+            # 组织专项已定义专属多级审校签发栏时，不再重复叠加校级通用三审三校3行，避免6行签发栏刷屏
+            if has_org_signoff_gate and r.rule_id == "ustc.three_review_three_proof_signoff":
+                continue
             roles = r.params.get("roles") or (
                 ["初审", "复审", "终审"] if "three_review" in r.check_ref else ["责任审核人"]
             )

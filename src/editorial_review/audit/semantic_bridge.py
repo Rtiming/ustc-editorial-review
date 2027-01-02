@@ -250,11 +250,11 @@ def export_semantic_review_packet(doc, rule_bundle, existing_issues, out_path):
             "semantic_signals": signals,
             "rules": rules,
             "instructions": (
-                "请结合 metadata（标题、摘要、创作/发布时间、文末署名）、blocks（含 role 与配图）及 semantic_signals 逐条深度核校，每项意见附逐字原文与依据。"
-                "重点核查：1）发稿时间与组织阶段/活动前提是否矛盾；2）匿名直接引语是否存在事实前提矛盾或AI排比编造；"
-                "3）已穷尽全部项却误加“等/等地”及数目、并列结构与图文衔接问题；4）科普/专业原理是否写反及真实语病搭配；"
-                "5）对 entity_verification_queue 中未入库专名与嘉宾职称给出核验状态，可长期复用词条附 kb_candidate。"
-                "若离线引擎仅对某引语给出 suspected 初筛提示，而你核查发现更严重的事实矛盾或虚构硬伤，应提报升级版 major 语义意见。"
+                "遵循成熟出版三审三校“错必改、疑则商、可改可不改坚决不改”原则，结合 metadata、blocks 及 semantic_signals 审校，采用精炼页边短批注（title≤18字，reason≤48字一句话直指病灶，suggestion≤48字直给改法，不写长篇小作文）。"
+                "重点查：1）发稿时间与报名排期/组织阶段是否矛盾；2）匿名直接引语是否存在事实前提矛盾或AI排比虚构；"
+                "3）已穷尽对象误加“等/等地”、前后条款门槛自相矛盾、数目与图文衔接硬伤；4）科普/专业原理错误与妨碍理解的真语病；"
+                "5）核验 entity_verification_queue 新专名。"
+                "修辞豁免铁律：对 rhetorical_register='lyrical' 或导语/结语散文诗短句的承前省主语（如省“我们”）、比喻拟人排比及合乎学年情理的节令寒暄（如“在这个冬日……如约相见”），一律尊重语感，严禁按病句或机械时间差挑刺。"
                 + (f" 语境提示：{guidance}" if guidance else "")
             ),
             "blocks": [
@@ -264,6 +264,7 @@ def export_semantic_review_packet(doc, rule_bundle, existing_issues, out_path):
                     "role": b.role,
                     "dom_selector": b.dom_selector,
                     "provenance": b.extra.get("provenance", "editorial_frame"),
+                    "rhetorical_register": b.extra.get("rhetorical_register"),
                     "contributor_label": b.extra.get("contributor_label"),
                     "asset_ids": list(b.asset_ids or []),
                     "image_alts": [asset_alts[aid] for aid in (b.asset_ids or []) if aid in asset_alts],
@@ -305,6 +306,12 @@ def import_semantic_findings(json_path):
             raise ValueError("外部意见严重度或维度无效")
         if not all(row.get(k) for k in ("rule_id", "title", "reason", "suggestion")):
             raise ValueError("语义审校缺少规则或说明")
+        t_clean = str(row["title"]).strip().rstrip("。；")
+        r_clean = str(row["reason"]).strip()
+        if t_clean and r_clean != t_clean and r_clean.startswith(t_clean):
+            stripped = r_clean[len(t_clean) :].lstrip("。：:—- ")
+            if stripped:
+                row["reason"] = stripped
         row.update(issue_id="", executor="semantic_llm", resolution="open")
         row.setdefault("category", "semantic_review")
         row.setdefault("rule_ref", row["rule_id"])

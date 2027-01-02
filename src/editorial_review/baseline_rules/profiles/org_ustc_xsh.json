@@ -1,0 +1,158 @@
+{
+  "schema_version": 2,
+  "profile_id": "org_ustc_xsh",
+  "title": "中国科学技术大学学生会推文与新闻稿审核专项",
+  "revision": "1.0.0",
+  "layer": "organization",
+  "status": "active",
+  "extends": [
+    "common_editorial@1.2.0",
+    "ustc_campus_media@1.1.0",
+    "platform_wechat_mp@1.2.0"
+  ],
+  "scope": {
+    "platforms": [
+      "wechat_mp",
+      "campus_web",
+      "news_portal",
+      "general_doc"
+    ],
+    "document_kinds": [
+      "event_news",
+      "event_preview",
+      "recruitment",
+      "public_notice",
+      "feature_story",
+      "summary_report",
+      "general"
+    ],
+    "institution": "中国科学技术大学",
+    "organizations": [
+      "中国科学技术大学学生会",
+      "中国科大学生会",
+      "校学生会",
+      "USTCstunion"
+    ],
+    "case_ref": null,
+    "note": "适用于中国科学技术大学学生会（公众号 USTCstunion）发布的学术蜗、校园笔记大赛、权益服务、文体活动预告、征集通知与总结推文。"
+  },
+  "sources": [
+    {
+      "source_id": "ustc-newmedia-mgmt-2025-9",
+      "kind": "official_document",
+      "title": "中国科学技术大学新媒体管理办法（宣字〔2025〕9号）",
+      "location": "https://xcb.ustc.edu.cn/__local/3/16/E0/076E7540B7011E0499E33084966_727621E3_DED4D.pdf",
+      "published_on": "2025-12-31",
+      "accessed_on": "2026-12-03",
+      "sha256": "ac16a457908ef8046e189f8841fddca7a1784813765e74ae9c67b1faa6d6ce20",
+      "note": "第12—14条：校内各级新媒体分级发稿审核与内容规范。"
+    },
+    {
+      "source_id": "ustc-xsh-historical-samples",
+      "kind": "historical_sample",
+      "title": "中国科学技术大学学生会公众号往期样稿与赛事审校基线",
+      "location": "https://young.ustc.edu.cn/",
+      "published_on": "2026-12-04",
+      "accessed_on": "2027-01-02",
+      "sha256": null,
+      "note": "涵盖学术蜗讲座预告、校园笔记大赛征集及结果公示推文的四级编校署名栏、投稿邮箱与二课报名规范。"
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "org.ustc_xsh.org_terminology",
+      "revision": "1.0.0",
+      "statement": "核对校学生会规范中英文称谓：中文全称为「中国科学技术大学学生会」（简称「中国科大学生会」「校学生会」），英文为「Student Union of University of Science and Technology of China」，避免误写为「中国科技大学学生会」「校学生联合会」等错称。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "deterministic_offline",
+      "severity": "warning",
+      "dimension": "language",
+      "category": "org_terminology",
+      "fine_severity": "minor",
+      "fix_effort": "local_edit",
+      "check_ref": "offline.dict.org_terminology",
+      "params": {
+        "canonical_terms": [
+          {
+            "canonical": "中国科学技术大学学生会",
+            "variants": [
+              "中国科技大学学生会",
+              "中国科大校学生联合会",
+              "中科大学生联合会",
+              "校学生联合会"
+            ]
+          }
+        ]
+      },
+      "source_refs": [
+        "ustc-newmedia-mgmt-2025-9"
+      ],
+      "confirmation": {
+        "by": "中国科大团学组织规范称谓",
+        "at": "2027-01-02"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_xsh.brand_and_contest_elements",
+      "revision": "1.0.0",
+      "statement": "校学生会赛事与活动预告须核对：1）标题“即将开启/正在进行”与报名起止日自洽；2）导语作品量词与各赛道提交门槛一致，写清主办全称、参赛对象、原创要求、兼报上限、奖项/学时及答疑方式；3）首次提二课宜写「“青春科大”第二课堂」并真机验太阳码；导语结语的诗意短句与节令寒暄尊重语感免改。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "semantic_llm",
+      "severity": "warning",
+      "dimension": "fact",
+      "category": "xsh_brand_and_contest",
+      "fine_severity": "major",
+      "fix_effort": "needs_source",
+      "check_ref": "semantic.fact.xsh_brand_and_contest",
+      "source_refs": [
+        "ustc-newmedia-mgmt-2025-9",
+        "ustc-xsh-historical-samples"
+      ],
+      "confirmation": {
+        "by": "校学生会活动预告与赛事推文审校基线",
+        "at": "2027-01-02"
+      },
+      "valid_from": null,
+      "valid_until": null
+    },
+    {
+      "rule_id": "org.ustc_xsh.four_tier_editorial_signoff",
+      "revision": "1.0.0",
+      "statement": "执行“编辑→校对→校审→校团委指导教师终审”四级审校签发，定版后确认页尾署名与投稿邮箱（xsh@ustc.edu.cn）在小屏无溢出裁切。",
+      "authority": "organization_rule",
+      "status": "confirmed",
+      "mode": "human_gate",
+      "severity": "blocker",
+      "dimension": "release_readiness",
+      "category": "xsh_signoff",
+      "fine_severity": "blocker",
+      "fix_effort": "human_decision",
+      "check_ref": "human.workflow.xsh_four_tier_signoff",
+      "params": {
+        "required_receipt": true,
+        "roles": [
+          "编辑与校对初核",
+          "学生会校审复核",
+          "校团委指导教师终审"
+        ]
+      },
+      "source_refs": [
+        "ustc-newmedia-mgmt-2025-9",
+        "ustc-xsh-historical-samples"
+      ],
+      "confirmation": {
+        "by": "校学生会新媒体四级审校管理惯例",
+        "at": "2027-01-02"
+      },
+      "valid_from": null,
+      "valid_until": null
+    }
+  ],
+  "pending_questions": [
+    "可按学期补充校学生会常设品牌栏目清单及当届指导教师、主席团校审分工备注。"
+  ]
+}

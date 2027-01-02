@@ -140,6 +140,31 @@ REVIEW_MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "editorial_review_summary",
+        "description": (
+            "获取指定草稿编号（D-...）或审稿输出目录的分层分流摘要：按结论门禁、三层作用域（本稿必改/账号模板优化/来稿原貌参考）"
+            "及四类编辑部角色（主编/文案/美编/运营）输出精简待办清单与报告路径，避免读取大体积原始 JSON。"
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "target": {
+                    "type": "string",
+                    "description": "可选：草稿 ID（如 D-20270102-...）或审稿输出目录；留空默认取最近一篇草稿",
+                },
+                "role": {
+                    "type": "string",
+                    "description": "可选：按责任角色筛选（主编 / 文案 / 美编 / 运营）",
+                },
+                "scope": {
+                    "type": "string",
+                    "enum": ["all", "article", "template", "contributor"],
+                    "description": "可选：按修改作用域层级筛选（默认 all）",
+                },
+            },
+        },
+    },
+    {
         "name": "editorial_rules_list",
         "description": "列出当前工作区已启用的所有审核规范包、版本、状态及知识库词库概览。",
         "inputSchema": {"type": "object", "properties": {}},
@@ -334,13 +359,23 @@ def _summarize_pipeline_result(report: Any, out_dir: Path) -> dict[str, Any]:
             "issue_id": i.issue_id,
             "severity": i.severity,
             "dimension": i.dimension,
+            "category": i.category,
             "rule_id": i.rule_id,
             "title": i.title,
             "reason": i.reason,
             "suggestion": i.suggestion,
             "quote": i.location.quote,
             "block_id": i.location.block_id,
-            "annotated_image": i.evidence.get("annotated_image") if isinstance(i.evidence, dict) else None,
+            "annotated_evidence_path": (
+                i.evidence.get("annotated_evidence_path") or i.evidence.get("annotated_image")
+                if isinstance(i.evidence, dict)
+                else None
+            ),
+            "annotated_image": (
+                i.evidence.get("annotated_evidence_path") or i.evidence.get("annotated_image")
+                if isinstance(i.evidence, dict)
+                else None
+            ),
         }
         for i in report.issues[:60]
     ]
@@ -349,9 +384,15 @@ def _summarize_pipeline_result(report: Any, out_dir: Path) -> dict[str, Any]:
         "out_dir": str(out),
         "snapshot_dir": str(snap_dir),
         "doc_id": report.doc_id,
+        "draft_id": report.summary.get("draft_id"),
+        "revision_no": report.summary.get("revision_no"),
+        "organization": report.organization,
+        "document_kind": report.document_kind,
         "summary": report.summary,
-        "verdict": report.summary.get("verdict"),
-        "release_readiness": report.summary.get("release_readiness"),
+        "content_verdict": report.summary.get("content_verdict"),
+        "release_verdict": report.summary.get("release_verdict"),
+        "verdict": report.summary.get("content_verdict"),
+        "release_readiness": report.summary.get("release_verdict"),
         "issue_count": len(report.issues),
         "issues": issues_brief,
         "files": {
@@ -468,16 +509,16 @@ class EditorialMCPServer:
             raise ValueError(f"当前模式（{self.mode}）未启用 MCP 工具：{name}")
 
         if name == "editorial_review_run":
+            from .ops import run_review_auto
+
             source = str(args.get("source") or "").strip()
             if not source:
                 raise ValueError("source 不能为空")
-            out_dir = (
-                Path(args["out_dir"]).expanduser().resolve() if args.get("out_dir") else _default_output_dir(source)
-            )
+            explicit_out = Path(args["out_dir"]).expanduser().resolve() if args.get("out_dir") else None
             org = args.get("organization") or self.default_organization
-            report = EditorialReviewPipeline().run(
+            report, out_dir = run_review_auto(
                 source,
-                out_dir,
+                explicit_out,
                 rules_dir=self.rules_dir,
                 organization=org,
                 profile_ids=args.get("profile_ids"),
@@ -505,6 +546,14 @@ class EditorialMCPServer:
             }
             sem_path = out_dir / "semantic_findings.json"
             write_data(sem_payload, sem_path)
+            existing_draft_id = None
+            prev_rep_file = out_dir / "audit_report.json"
+            if prev_rep_file.is_file():
+                try:
+                    prev_rep = json.loads(prev_rep_file.read_text(encoding="utf-8"))
+                    existing_draft_id = (prev_rep.get("summary") or {}).get("draft_id")
+                except (OSError, ValueError):
+                    pass
             org = args.get("organization") or self.default_organization
             report = EditorialReviewPipeline().run(
                 None,
@@ -519,9 +568,22 @@ class EditorialMCPServer:
                 annotate_evidence=bool(args.get("annotate_evidence", True)),
                 archive_dir=self.archive_dir,
                 auto_archive=True,
+                draft_id=existing_draft_id,
                 archive_note="合并 AI 深度语义与视觉复核结果",
             )
             return _summarize_pipeline_result(report, out_dir)
+
+        if name == "editorial_review_summary":
+            from .ops import build_case_summary, render_case_summary_text
+
+            sdata = build_case_summary(
+                args.get("target") or None,
+                archive_dir=self.archive_dir,
+                role_filter=args.get("role") or None,
+                scope_filter=str(args.get("scope") or "all"),
+            )
+            sdata["formatted_text"] = render_case_summary_text(sdata)
+            return sdata
 
         if name == "editorial_draft_refresh":
             return self.drafts.refresh_draft(
